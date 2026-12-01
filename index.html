@@ -378,6 +378,12 @@ search:
       <div class="perintah"><pre><code>docker run -d --name searxng --restart unless-stopped -p 127.0.0.1:8888:8080 -v ~/searxng:/etc/searxng docker.io/searxng/searxng
 llmy setup</code></pre><button type="button" class="secondary salin">Salin</button></div>
       <p>Alamatnya <code>http://localhost:8888</code>. Tool <code>searxng</code> muncul saat llmy dijalankan berikutnya. Bila llmy melaporkan HTTP 403, format <code>json</code> belum aktif di <code>settings.yml</code>.</p>
+      <p>Dengan Podman, yang tidak memakai daemon seperti <code>dockerd</code>, image dan <code>settings.yml</code>-nya sama. Opsi <code>:Z</code> hanya berpengaruh di sistem ber-SELinux (Fedora, RHEL):</p>
+      <div class="perintah"><pre><code>podman run -d --name searxng --restart always -p 127.0.0.1:8888:8080 -v ~/searxng:/etc/searxng:Z docker.io/searxng/searxng
+systemctl --user enable podman-restart.service</code></pre><button type="button" class="secondary salin">Salin</button></div>
+      <p>Perintah kedua menyalakan kontainer lagi setelah komputer dinyalakan ulang; Podman tidak melakukannya sendiri. Tanpa root, SearXNG mengganti pemilik folder <code>~/searxng</code>, jadi sunting <code>settings.yml</code> sebelum kontainer pertama kali dijalankan, atau dengan <code>podman unshare nano ~/searxng/settings.yml</code>.</p>
+      <p>Di Windows, Docker maupun Podman berjalan di dalam VM lewat WSL 2: pasang Podman Desktop (<code>winget install -e --id RedHat.Podman-Desktop</code>), yang butuh hak administrator dan RAM minimal 6 GB untuk VM-nya, lalu <code>podman machine init</code> dan <code>podman machine start</code>. Di sana Podman tidak lebih ringan daripada Docker Desktop.</p>
+      <p class="alert warning">Langkah Docker diuji di Linux (Desember 2026). Langkah Podman ditulis dari dokumentasi Podman dan belum diuji.</p>
 
       <h3 id="agents">Instruksi proyek</h3>
       <p>Tulis aturan proyek di <code>AGENTS.md</code> (atau <code>CLAUDE.md</code> bila tidak ada). llmy membaca file itu dari akar git sampai folder kerja, ditambah instruksi pribadi di <code>~/.config/llmy/AGENTS.md</code>. Totalnya dibatasi sekitar 8.000 byte; yang terdekat dengan folder kerja didahulukan.</p>

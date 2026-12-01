@@ -348,6 +348,9 @@ llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.7-flash</code></pre><button
             <tr><td><code>openalex</code></td><td>Cari artikel ilmiah: judul, tahun, penulis, DOI, sitasi, abstrak</td><td>Tidak perlu</td></tr>
             <tr><td><code>doi</code></td><td>Metadata DOI dari Crossref</td><td>Tidak perlu</td></tr>
             <tr><td><code>spider</code></td><td>Jelajahi situs: halaman awal dan tautan di host yang sama (kedalaman sampai 3, paling banyak 30 halaman)</td><td>Tidak perlu</td></tr>
+            <tr><td><code>wikipedia</code></td><td>Cari artikel Wikipedia dalam bahasa apa pun (<code>lang</code>, mis. <code>id</code>), lalu baca isinya sebagai teks</td><td>Tidak perlu</td></tr>
+            <tr><td><code>stackoverflow</code></td><td>Cari pertanyaan di Stack Overflow atau situs Stack Exchange lain (mis. pesan galat), lalu baca pertanyaan beserta jawaban teratas. Kode tetap berindentasi</td><td>Tidak perlu (300 permintaan per hari per IP)</td></tr>
+            <tr><td><code>searxng</code></td><td>Pencarian web umum lewat SearXNG yang Anda jalankan sendiri</td><td>Tidak perlu; isi alamatnya (<code>SEARXNG_URL</code>)</td></tr>
             <tr><td><code>tavily</code></td><td>Pencarian web dengan jawaban singkat dan sumber</td><td><code>TAVILY_API_KEY</code></td></tr>
             <tr><td><code>exa</code></td><td>Pencarian web semantik</td><td><code>EXA_API_KEY</code></td></tr>
             <tr><td><code>linkup</code></td><td>Pencarian web dengan sumber</td><td><code>LINKUP_API_KEY</code></td></tr>
@@ -358,11 +361,23 @@ llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.7-flash</code></pre><button
         </table>
       </div>
       <p>Halaman panjang tidak dikirim utuh ke model. HTML diambil isi utamanya (<code>&lt;main&gt;</code> atau <code>&lt;article&gt;</code>; menu, sidebar, footer, dan form dibuang), lalu dibagi per bagian. Tanpa argumen tambahan, model menerima bagian pertama beserta daftar judul bagian. Dengan <code>find</code> (misalnya pertanyaan atau kata kunci), llmy memilih paragraf yang paling cocok di komputer sendiri (BM25, tanpa jaringan dan tanpa model); dengan <code>part</code>, model membuka bagian tertentu. Halaman yang sudah diambil disimpan 15 menit selama llmy berjalan, jadi mencari hal lain atau membuka bagian lain tidak mengambil ulang. Berlaku untuk <code>curl</code>, <code>spider</code>, <code>firecrawl</code>, dan <code>brightdata</code>. Pada 6 halaman dokumentasi asli, jawaban yang dicari terbawa di 6 halaman dengan <code>find</code> (rata-rata 4,8 KB), sedangkan 12.000 byte pertama hanya memuatnya di 3 halaman (rata-rata 11,4 KB).</p>
-      <p>Kunci dipasang lewat menu <code>llmy setup</code> (atau <code>/setup</code>), baris <strong>Kunci tool internet</strong>: pilih layanan, tempel kunci, Enter. Kunci disimpan di <code>api.json</code>; variabel env dengan nama yang sama didahulukan. Tavily, Exa, Linkup, dan Firecrawl punya paket gratis bulanan (Desember 2026). Kunci yang dipasang di tengah sesi berlaku saat llmy dijalankan lagi, karena daftar tool tidak berubah di tengah percakapan.</p>
+      <p>Kunci dipasang lewat menu <code>llmy setup</code> (atau <code>/setup</code>), baris <strong>Kunci tool internet</strong>: pilih layanan, tempel kunci, Enter. Kunci disimpan di <code>api.json</code>; variabel env dengan nama yang sama didahulukan. Tavily, Exa, Linkup, dan Firecrawl punya paket gratis bulanan (Desember 2026). <code>wikipedia</code> dan <code>stackoverflow</code> selalu ada tanpa kunci, dan <code>searxng</code> tanpa kunci bila alamatnya diisi; lihat <a href="#searxng">SearXNG</a>. Kunci yang dipasang di tengah sesi berlaku saat llmy dijalankan lagi, karena daftar tool tidak berubah di tengah percakapan.</p>
       <p>Tool yang butuh kunci hanya ditawarkan ke model bila kuncinya ada, dan kunci itu tidak terlihat oleh perintah <code>bash</code>. Tool lokal <code>head</code> dan <code>tail</code> membaca awal atau akhir file; <code>essence</code> mengambil URL, email, DOI, dan kata kunci dari teks tanpa jaringan.</p>
       <div class="perintah"><pre><code>export TAVILY_API_KEY=kunci-anda
 llmy --allow web -p "cari berita terbaru tentang Rust 2026"</code></pre><button type="button" class="secondary salin">Salin</button></div>
       <p class="alert warning">tavily, exa, linkup, firecrawl, scopus, dan brightdata ditulis menurut dokumentasi masing-masing layanan, tetapi belum diuji dengan kunci asli.</p>
+      <h3 id="searxng">Pencarian web tanpa kunci: SearXNG</h3>
+      <p>Mesin pencari umum yang gratis dan tanpa kunci tidak tersedia sebagai API resmi: halaman DuckDuckGo dan Mojeek menolak program (diuji Desember 2026). Jalan keluarnya SearXNG, mesin metasearch sumber terbuka yang Anda jalankan sendiri. Dengan Docker, simpan ini sebagai <code>~/searxng/settings.yml</code> (format <code>json</code> wajib; bawaannya hanya HTML):</p>
+      <div class="perintah"><pre><code>use_default_settings: true
+server:
+  secret_key: "ganti-dengan-teks-acak-panjang"
+  limiter: false
+search:
+  formats: [html, json]</code></pre><button type="button" class="secondary salin">Salin</button></div>
+      <p>Lalu jalankan, hanya terbuka untuk komputer sendiri, dan isi alamatnya lewat <code>llmy setup</code> baris <strong>Kunci tool internet</strong> → <strong>SearXNG</strong> (atau env <code>SEARXNG_URL</code>):</p>
+      <div class="perintah"><pre><code>docker run -d --name searxng --restart unless-stopped -p 127.0.0.1:8888:8080 -v ~/searxng:/etc/searxng docker.io/searxng/searxng
+llmy setup</code></pre><button type="button" class="secondary salin">Salin</button></div>
+      <p>Alamatnya <code>http://localhost:8888</code>. Tool <code>searxng</code> muncul saat llmy dijalankan berikutnya. Bila llmy melaporkan HTTP 403, format <code>json</code> belum aktif di <code>settings.yml</code>.</p>
 
       <h3 id="agents">Instruksi proyek</h3>
       <p>Tulis aturan proyek di <code>AGENTS.md</code> (atau <code>CLAUDE.md</code> bila tidak ada). llmy membaca file itu dari akar git sampai folder kerja, ditambah instruksi pribadi di <code>~/.config/llmy/AGENTS.md</code>. Totalnya dibatasi sekitar 8.000 byte; yang terdekat dengan folder kerja didahulukan.</p>

@@ -114,7 +114,7 @@ llmy</code></pre><button type="button" class="secondary salin">Salin</button></d
             <tr><td><code>llmy --auto</code></td><td>Mode auto: semua disetujui tanpa tanya, kecuali path yang dijaga</td></tr>
             <tr><td><code>llmy -c</code></td><td>Melanjutkan sesi terakhir di folder ini</td></tr>
             <tr><td><code>llmy stats</code></td><td>Ringkasan metrik lokal per giliran (langkah, tool gagal, pemeriksaan dan uji gagal) per model. Hanya angka, tanpa isi percakapan; <code>LLMY_METRICS=off</code> mematikan</td></tr>
-            <tr><td><code>llmy setup</code></td><td>Menu untuk memasang provider gratis dan kunci tool internet; lihat <a href="#gratis">Provider gratis</a>. Di dalam sesi: <code>/setup</code></td></tr>
+            <tr><td><code>llmy setup</code></td><td>Menu untuk memasang provider gratis, kunci tool internet, dan bot Telegram; lihat <a href="#gratis">Provider gratis</a>. Di dalam sesi: <code>/setup</code></td></tr>
             <tr><td><code>llmy searxng install</code></td><td>Pasang SearXNG lokal untuk pencarian web tanpa kunci (uv, Python, SearXNG; tanpa admin); juga <code>status</code>, <code>start</code>, <code>stop</code>, <code>remove</code>. Lihat <a href="#searxng">SearXNG</a></td></tr>
           </tbody>
         </table>
@@ -180,7 +180,7 @@ llmy --url https://ollama.domainanda.com -m qwen3.5:9b</code></pre><button type=
 
       <h3 id="gratis">Provider gratis</h3>
       <p><code>llmy setup</code> membuka menu di terminal: pilih provider, tempel kunci (tidak tampil di layar), lalu pilih model. Kunci juga bisa dibaca dari variabel lingkungan provider itu sendiri (kolom terakhir), misalnya dari file <code>.env</code> yang Anda muat; kunci dari env tidak disalin ke <code>api.json</code>. <code>OPENAI_API_KEY</code> tidak pernah dikirim ke provider ini. Kunci diperiksa dengan mengambil daftar model; model yang tidak mendukung tool disaring bila server memberi tahu, dan model yang disarankan ada di atas. Hasilnya disimpan seperti <code>llmy api set</code>.</p>
-      <p>Di dalam sesi, menu yang sama dibuka dengan <code>/setup</code>, dan model yang dipilih langsung dipakai tanpa keluar. Saat <code>llmy</code> dijalankan pertama kali, tanpa provider tersimpan dan tanpa Ollama yang berjalan, menu ini terbuka sendiri, dan pilihan Anda jadi bawaan (<code>LLMY_SETUP=off</code> mematikannya). Baris terakhir menu, <strong>Kunci tool internet</strong>, menyimpan kunci pencarian web; lihat <a href="#internet">Tool internet</a>.</p>
+      <p>Di dalam sesi, menu yang sama dibuka dengan <code>/setup</code>, dan model yang dipilih langsung dipakai tanpa keluar. Saat <code>llmy</code> dijalankan pertama kali, tanpa provider tersimpan dan tanpa Ollama yang berjalan, menu ini terbuka sendiri, dan pilihan Anda jadi bawaan (<code>LLMY_SETUP=off</code> mematikannya). Dua baris terakhir menu: <strong>Kunci tool internet</strong> menyimpan kunci pencarian web (lihat <a href="#internet">Tool internet</a>), dan <strong>Bot Telegram</strong> memasang laporan dan izin lewat Telegram (lihat <a href="#telegram">Bot Telegram</a>).</p>
       <div class="perintah"><pre><code>llmy setup
 llmy -m groq/openai/gpt-oss-120b</code></pre><button type="button" class="secondary salin">Salin</button></div>
       <div class="table-wrap" role="region" aria-label="Provider gratis" tabindex="0">
@@ -402,6 +402,18 @@ llmy --allow web -p "cari berita terbaru tentang Rust 2026"</code></pre><button 
         </table>
       </div>
       <p>Linux, macOS, dan Windows diuji di GitHub Actions (Desember 2026). Windows tidak didukung resmi oleh SearXNG; llmy melewati beberapa file contoh konfigurasi yang namanya tidak sah di Windows dan memberi tiruan modul Unix <code>pwd</code> yang hanya dipakai bila Valkey gagal. Hasil dari DuckDuckGo sering kosong karena CAPTCHA; mesin lain tetap menjawab. SearXNG yang sudah Anda jalankan sendiri bisa dipakai lewat <strong>Isi alamat sendiri</strong> di menu yang sama, atau env <code>SEARXNG_URL</code>; formatnya harus mengizinkan <code>json</code> (<code>search: formats: [html, json]</code> di <code>settings.yml</code>).</p>
+
+      <h3 id="telegram">Bot Telegram: laporan, izin, dan kirim file</h3>
+      <p>llmy bisa memakai bot Telegram milik Anda sendiri. Selama llmy terbuka di terminal:</p>
+      <ul>
+        <li><strong>Laporan:</strong> giliran yang lebih lama dari 30 detik dilaporkan saat selesai (dengan cuplikan 500 karakter jawaban) atau saat berhenti karena galat.</li>
+        <li><strong>Izin:</strong> izin yang tidak dijawab di terminal dalam 20 detik dikirim ke Telegram dengan tombol <strong>Ya</strong> / <strong>Tidak</strong>. Jawaban yang masuk lebih dulu, dari terminal atau Telegram, yang dipakai; pesan di Telegram lalu diganti dengan jawabannya. Izin untuk path di luar folder kerja, <code>.git</code>, atau file rahasia tidak bisa dijawab dari Telegram.</li>
+        <li><strong>Pesan:</strong> teks yang Anda kirim ke bot menjadi pesan untuk agent; bila agent sedang bekerja, pesan diantrekan. Giliran yang dimulai dari Telegram selalu dilaporkan. <code>/stop</code> menghentikan giliran; perintah <code>/</code> lain hanya dari terminal.</li>
+        <li><strong>File:</strong> dokumen, foto, audio, atau video (maks. 20 MB) disimpan di folder <code>inbox/</code> di folder kerja. Keterangan file menjadi pesan untuk agent beserta path-nya; file tanpa keterangan disertakan ke pesan berikutnya.</li>
+      </ul>
+      <p>Memasang: di Telegram buka <a href="https://t.me/BotFather">@BotFather</a>, kirim <code>/newbot</code>, salin tokennya. Lalu buka <code>llmy setup</code> (atau <code>/setup</code>) → <strong>Bot Telegram</strong>, tempel token, dan kirim kode enam angka yang tampil ke bot dari akun Telegram Anda. Hanya chat pribadi yang mengirim kode itu yang dilayani; pesan dan tombol dari akun lain atau grup diabaikan. Token dan chat disimpan di <code>api.json</code> (bisa juga env <code>LLMY_TELEGRAM_TOKEN</code> dan <code>LLMY_TELEGRAM_CHAT</code>), hanya dikirim ke <code>api.telegram.org</code>, dan tidak terlihat oleh perintah <code>bash</code>.</p>
+      <p class="alert warning">Pesan bot Telegram tidak terenkripsi ujung ke ujung. Cuplikan jawaban, perintah yang meminta izin, dan file yang Anda kirim melewati server Telegram. Siapa pun yang memegang akun Telegram Anda bisa memberi tugas dan menyetujui izin selama llmy terbuka.</p>
+      <p>Pakai bot tersendiri untuk llmy: satu bot hanya bisa dibaca satu program. Bila bot dipakai llmy lain atau rprompt, llmy memberi tahu dan hanya mengirim laporan. Pesan yang masuk saat llmy belum dibuka dibuang. <code>LLMY_TELEGRAM_MIN</code> dan <code>LLMY_TELEGRAM_WAIT</code> (detik) mengubah batas 30 dan 20 detik; <code>LLMY_TELEGRAM=off</code> mematikannya. Hanya mode interaktif, bukan <code>-p</code>.</p>
 
       <h3 id="agents">Instruksi proyek</h3>
       <p>Tulis aturan proyek di <code>AGENTS.md</code> (atau <code>CLAUDE.md</code> bila tidak ada). llmy membaca file itu dari akar git sampai folder kerja, ditambah instruksi pribadi di <code>~/.config/llmy/AGENTS.md</code>. Totalnya dibatasi sekitar 8.000 byte; yang terdekat dengan folder kerja didahulukan.</p>

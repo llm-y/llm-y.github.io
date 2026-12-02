@@ -378,6 +378,7 @@ llmy --allow web -p "cari berita terbaru tentang Rust 2026"</code></pre><button 
         <li>Server dinyalakan di <code>127.0.0.1</code> (hanya komputer ini) dengan format JSON aktif, dan alamatnya disimpan.</li>
       </ol>
       <p>Server tetap berjalan setelah llmy keluar. Bila mati, misalnya setelah komputer dinyalakan ulang, tool <code>searxng</code> menyalakannya lagi sendiri saat dipakai: sekitar 1 detik di Linux dan Windows, di macOS bisa sampai 40 detik. Tool <code>searxng</code> muncul saat llmy dijalankan berikutnya.</p>
+      <p>Selama pencarian web belum aktif, llmy mengingatkan dengan satu baris saat dibuka (paling sering sekali sehari; <code>LLMY_SEARCH_HINT=off</code> menyembunyikannya) dan di akhir giliran bila tool internet gagal dipakai. Pengingat ini dari llmy sendiri, bukan dari model: pada pengukuran W02, qwen3.5:9b tidak pernah meneruskan saran itu ke pengguna walau diminta di system prompt. Halaman hasil Google, Bing, atau DuckDuckGo tidak diambil lewat <code>curl</code> (menolak program); model diarahkan ke <code>searxng</code> atau, tanpa itu, ke <code>wikipedia</code>, <code>stackoverflow</code>, dan <code>github</code>.</p>
       <div class="table-wrap" role="region" aria-label="Perintah SearXNG" tabindex="0">
         <table>
           <thead><tr><th scope="col">Perintah</th><th scope="col">Arti</th></tr></thead>

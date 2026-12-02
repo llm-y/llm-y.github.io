@@ -167,6 +167,10 @@ llmy api set deepseek --key kunci-deepseek --model deepseek-flash --default
 llmy api set gemini --key kunci-gemini --model gemini-2.5-flash</code></pre><button type="button" class="secondary salin">Salin</button></div>
       <p>Kunci bisa dipasang lewat <code>llmy api set</code> (tersimpan lokal di <code>~/.config/llmy/api.json</code> dengan izin hanya pemilik), lewat variabel lingkungan (menimpa profil bawaan), atau khusus sesi aktif dengan <code>--api-key</code> maupun <code>/api session</code> tanpa menulis ke disk. Kunci tidak diteruskan ke perintah <code>bash</code>, tidak ikut ke berkas sesi, dan hanya dikirim lewat https (atau ke komputer sendiri).</p>
       <p>Di dalam sesi, ganti provider dengan <code>/api use &lt;nama&gt;</code> atau <code>/model &lt;profil&gt;/&lt;nama&gt;</code>; percakapannya tetap berlanjut.</p>
+      <p>Ollama tidak harus di <code>localhost</code>: pakai <code>--url</code>, <code>LLMY_URL</code>, atau profil sendiri, termasuk domain. Untuk Ollama Cloud atau server Ollama di balik proxy berautentikasi, kunci dikirim sebagai <code>Authorization: Bearer</code>, hanya lewat <code>https</code>; sumbernya <code>OLLAMA_API_KEY</code> atau kunci profil. Ollama lokal dan di jaringan lokal tetap tanpa kunci. Belum diuji dengan kunci Ollama Cloud asli.</p>
+      <div class="perintah"><pre><code>llmy api set ollama-cloud --protocol ollama --url https://ollama.com --key KUNCI --model gpt-oss:120b
+llmy -m ollama-cloud/gpt-oss:120b
+llmy --url https://ollama.domainanda.com -m qwen3.5:9b</code></pre><button type="button" class="secondary salin">Salin</button></div>
       <p>Server di jaringan lokal seperti vLLM atau LM Studio bisa dipakai lewat <code>http://</code> tanpa kunci. Bila kunci terpasang, kunci itu tidak dikirim ke sana, dan isi percakapan tidak terenkripsi di jalan.</p>
       <div class="perintah"><pre><code>llmy -m openai/nama-model --url http://192.168.1.5:8000/v1</code></pre><button type="button" class="secondary salin">Salin</button></div>
       <p>DeepSeek, dengan kunci di <code>DEEPSEEK_API_KEY</code> (atau lewat menu <code>llmy setup</code>):</p>
@@ -231,7 +235,7 @@ llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.7-flash</code></pre><button
           <thead><tr><th scope="col">Ketik</th><th scope="col">Arti</th></tr></thead>
           <tbody>
             <tr><td><code>/help</code></td><td>Bantuan</td></tr>
-            <tr><td><code>/model [nama]</code></td><td>Lihat atau ganti model / profil</td></tr>
+            <tr><td><code>/model [nama]</code></td><td>Tanpa nama: menu pilihan model dari semua provider yang terpasang (model aktif, Ollama, profil tersimpan beserta saran, dan "muat daftar lengkap" dari server bila dipilih); ketik untuk menyaring, Enter untuk berpindah. Dengan nama: langsung ganti model / profil</td></tr>
             <tr><td><code>/setup</code></td><td>Menu yang sama dengan <code>llmy setup</code> tanpa keluar dari sesi; model yang dipilih langsung dipakai</td></tr>
             <tr><td><code>/api [perintah]</code></td><td>Lihat, atur, atau pilih API provider (<code>set</code>, <code>session</code>, <code>use</code>, <code>default</code>, <code>remove</code>)</td></tr>
             <tr><td><code>/think</code></td><td>Aktifkan atau matikan thinking</td></tr>
@@ -385,7 +389,7 @@ llmy --allow web -p "cari berita terbaru tentang Rust 2026"</code></pre><button 
         <li>Server dinyalakan di <code>127.0.0.1</code> (hanya komputer ini) dengan format JSON aktif, dan alamatnya disimpan.</li>
       </ol>
       <p>Server tetap berjalan setelah llmy keluar. Bila mati, misalnya setelah komputer dinyalakan ulang, tool <code>searxng</code> menyalakannya lagi sendiri saat dipakai: sekitar 1 detik di Linux dan Windows, di macOS bisa sampai 40 detik. Tool <code>searxng</code> muncul saat llmy dijalankan berikutnya.</p>
-      <p>Selama pencarian web belum aktif, llmy mengingatkan dengan satu baris saat dibuka (paling sering sekali sehari; <code>LLMY_SEARCH_HINT=off</code> menyembunyikannya) dan di akhir giliran bila tool internet gagal dipakai. Pengingat ini dari llmy sendiri, bukan dari model: pada pengukuran W02, qwen3.5:9b tidak pernah meneruskan saran itu ke pengguna walau diminta di system prompt. Halaman hasil Google, Bing, atau DuckDuckGo tidak diambil lewat <code>curl</code> (menolak program); model diarahkan ke <code>searxng</code> atau, tanpa itu, ke <code>wikipedia</code>, <code>stackoverflow</code>, dan <code>github</code>.</p>
+      <p>Selama pencarian web belum aktif, llmy mengingatkan dengan satu baris saat dibuka (paling sering sekali sehari; <code>LLMY_SEARCH_HINT=off</code> menyembunyikannya; judul tab terminal juga mengikuti keadaan llmy: ikon beranimasi dan apa yang sedang dikerjakan saat bekerja, tanda saat menunggu izin, dan nama folder saat diam; judul asli dipulihkan saat keluar, <code>LLMY_TITLE=off</code> mematikannya) dan di akhir giliran bila tool internet gagal dipakai. Pengingat ini dari llmy sendiri, bukan dari model: pada pengukuran W02, qwen3.5:9b tidak pernah meneruskan saran itu ke pengguna walau diminta di system prompt. Halaman hasil Google, Bing, atau DuckDuckGo tidak diambil lewat <code>curl</code> (menolak program); model diarahkan ke <code>searxng</code> atau, tanpa itu, ke <code>wikipedia</code>, <code>stackoverflow</code>, dan <code>github</code>.</p>
       <div class="table-wrap" role="region" aria-label="Perintah SearXNG" tabindex="0">
         <table>
           <thead><tr><th scope="col">Perintah</th><th scope="col">Arti</th></tr></thead>

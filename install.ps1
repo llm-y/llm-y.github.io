@@ -1,6 +1,8 @@
 # Pasang llmy dari GitHub Release: https://ll.my.id
 #   irm https://ll.my.id/install.ps1 | iex
 # $env:LLMY_VERSION = 'v0.1.0'  versi tertentu (bawaan: terbaru)
+# $env:LLMY_GIT = 'yes'|'no'      pasang Git for Windows bila belum ada, tanpa bertanya (bawaan: tanya)
+# $env:LLMY_SEARXNG = 'yes'|'no'  pasang pencarian web SearXNG, tanpa bertanya (bawaan: tanya)
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
@@ -37,8 +39,38 @@
     }
     $env:Path += ";$dir"
     Write-Host "Terpasang: $(& "$dir\llmy.exe" --version) di $dir"
+    # Ya/tidak; bawaan ya. Tanpa terminal interaktif (CI, input dialihkan): tidak.
+    $tanya = {
+        param($q)
+        if ($env:CI -or [Console]::IsInputRedirected -or ([Environment]::GetCommandLineArgs() -contains '-NonInteractive')) { return $false }
+        $j = Read-Host "$q [Y/n]"
+        return -not ($j -match '^[nN]')
+    }
+    $mau = {
+        param($var, $q)
+        $v = [Environment]::GetEnvironmentVariable($var)
+        if ($v -eq 'no') { return $false }
+        if ($v -eq 'yes') { return $true }
+        return (& $tanya $q)
+    }
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-        Write-Host 'llmy membutuhkan Git for Windows (git dan tool bash): winget install --id Git.Git -e, atau https://git-scm.com/download/win'
+        $saran = 'Pasang nanti: winget install --id Git.Git -e, atau https://git-scm.com/download/win'
+        if (& $mau 'LLMY_GIT' 'llmy membutuhkan Git for Windows (git dan tool bash), yang belum terpasang. Pasang sekarang lewat winget?') {
+            if (Get-Command winget -ErrorAction SilentlyContinue) {
+                winget install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements
+                $env:Path += ';' + (Join-Path $env:ProgramFiles 'Git\cmd')
+                if (Get-Command git -ErrorAction SilentlyContinue) { Write-Host "Terpasang: $(git --version). Buka terminal baru agar PATH terbaca." }
+                else { Write-Host "Git belum terbaca. Buka terminal baru; bila belum ada: $saran" }
+            } else { Write-Host "winget tidak ada. $saran" }
+        } else { Write-Host "Git dilewati. $saran" }
+    }
+    $status = (& "$dir\llmy.exe" searxng status) -join ' '
+    if ($status -notmatch 'SearXNG (jalan|terpasang)') {
+        $nanti = 'Nanti: ketik /searxng di llmy, atau jalankan llmy searxng install'
+        if (& $mau 'LLMY_SEARXNG' 'Pasang pencarian web SearXNG untuk llmy (gratis, tanpa kunci, tanpa admin, sekitar 180 MB)?') {
+            & "$dir\llmy.exe" searxng install
+            if ($LASTEXITCODE -ne 0) { Write-Host "SearXNG gagal dipasang. $nanti" }
+        } elseif (-not $env:LLMY_SEARXNG) { Write-Host "SearXNG dilewati. $nanti" }
     }
     if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
         Write-Host 'Model: Ollama lokal tidak wajib. Jalankan llmy, atau llmy setup, lalu pilih API gratis (Groq, OpenRouter, Gemini, ...)'

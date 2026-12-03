@@ -3,6 +3,8 @@
 #   curl -fsSL https://ll.my.id/install.sh | sh
 # LLMY_VERSION=v0.1.0   versi tertentu (bawaan: terbaru)
 # LLMY_DIR=$HOME/bin    folder tujuan  (bawaan: ~/.local/bin)
+# LLMY_GIT=yes|no       pasang git bila belum ada, tanpa bertanya (bawaan: tanya)
+# LLMY_SEARXNG=yes|no   pasang pencarian web SearXNG, tanpa bertanya (bawaan: tanya)
 set -eu
 
 main() {
@@ -53,12 +55,61 @@ main() {
         *":$dir:"*) ;;
         *) echo "Tambahkan ke PATH: export PATH=\"$dir:\$PATH\"" ;;
     esac
-    command -v git > /dev/null || echo "llmy membutuhkan git. Pasang dulu: sudo apt install git (Linux) atau xcode-select --install (macOS)"
+    pasang_git
+    pasang_searxng "$dir/llmy"
     if ! command -v ollama > /dev/null; then
         echo "Model: Ollama lokal tidak wajib. Jalankan llmy, atau llmy setup, lalu pilih API gratis (Groq, OpenRouter, Gemini, ...)"
         echo "       atau Server sendiri (Ollama di komputer lain/domain, Ollama Cloud, vLLM, LM Studio)."
         echo "       Ollama lokal: https://ollama.com/download, lalu: ollama pull qwen3.5:9b"
     fi
+}
+
+# Ya/tidak dari terminal (stdin berisi skrip saat `curl | sh`); bawaan ya. Tanpa terminal: tidak.
+tanya() {
+    # Subshell: di dash, redirect gagal pada builtin khusus (:) mengakhiri seluruh skrip.
+    (: < /dev/tty) 2> /dev/null || return 1
+    printf '%s [Y/n] ' "$1" > /dev/tty
+    read -r jawab < /dev/tty || return 1
+    case $jawab in [nN]*) return 1 ;; *) return 0 ;; esac
+}
+
+# llmy butuh git (snapshot dan undo). Paket sistem: lewat sudo, password ditanya sudo sendiri.
+pasang_git() {
+    command -v git > /dev/null && return 0
+    saran="Pasang nanti: sudo apt install git (Linux) atau xcode-select --install (macOS)"
+    case ${LLMY_GIT:-tanya} in
+        no) echo "llmy membutuhkan git. $saran"; return 0 ;;
+        yes) ;;
+        *) tanya "llmy membutuhkan git, yang belum terpasang. Pasang sekarang?" || { echo "git dilewati. $saran"; return 0; } ;;
+    esac
+    sudo=""
+    if [ "$(id -u)" -ne 0 ]; then
+        command -v sudo > /dev/null || { echo "Butuh sudo untuk memasang git. $saran"; return 0; }
+        sudo=sudo
+    fi
+    if [ "$(uname -s)" = Darwin ]; then
+        if command -v brew > /dev/null; then brew install git || true; else xcode-select --install || true; echo "Ikuti jendela pemasangan Command Line Tools dari Apple."; fi
+    elif command -v apt-get > /dev/null; then $sudo apt-get update -qq && $sudo apt-get install -y -qq git || true
+    elif command -v dnf > /dev/null; then $sudo dnf install -y git || true
+    elif command -v yum > /dev/null; then $sudo yum install -y git || true
+    elif command -v pacman > /dev/null; then $sudo pacman -S --noconfirm git || true
+    elif command -v zypper > /dev/null; then $sudo zypper install -y git || true
+    elif command -v apk > /dev/null; then $sudo apk add git || true
+    else echo "Pengelola paket tidak dikenal. $saran"; return 0
+    fi
+    if command -v git > /dev/null; then echo "Terpasang: $(git --version)"; else echo "git belum terpasang. $saran"; fi
+}
+
+# Pencarian web tanpa kunci untuk model: SearXNG di folder state llmy (uv dan Python milik llmy, tanpa admin).
+pasang_searxng() {
+    "$1" searxng status 2> /dev/null | grep -q "SearXNG \(jalan\|terpasang\)" && return 0
+    nanti="Nanti: ketik /searxng di llmy, atau jalankan llmy searxng install"
+    case ${LLMY_SEARXNG:-tanya} in
+        no) return 0 ;;
+        yes) ;;
+        *) tanya "Pasang pencarian web SearXNG untuk llmy (gratis, tanpa kunci, tanpa admin, sekitar 180 MB)?" || { echo "SearXNG dilewati. $nanti"; return 0; } ;;
+    esac
+    "$1" searxng install || echo "SearXNG gagal dipasang. $nanti"
 }
 
 unduh() {

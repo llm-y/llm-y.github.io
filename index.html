@@ -74,11 +74,11 @@
           </div>
           <div role="tabpanel" id="panel-unix" aria-labelledby="tab-unix">
             <div class="perintah"><pre><code>curl -fsSL https://ll.my.id/install.sh | sh</code></pre><button type="button" class="secondary salin">Salin</button></div>
-            <p class="muted">Terpasang di <code>~/.local/bin/llmy</code>. Checksum diperiksa sebelum dipasang. Butuh <code>git</code>. <a href="install.sh">Lihat skripnya</a>.</p>
+            <p class="muted">Terpasang di <code>~/.local/bin/llmy</code>. Checksum diperiksa sebelum dipasang. Bila <code>git</code> belum ada, skrip menawarkan memasangnya (apt, dnf, pacman, zypper, apk lewat <code>sudo</code>; macOS lewat Homebrew atau Command Line Tools), lalu menawarkan pencarian web SearXNG. Tekan Enter untuk ya. Tanpa bertanya: <code>LLMY_GIT=yes</code>/<code>no</code>, <code>LLMY_SEARXNG=yes</code>/<code>no</code>. <a href="install.sh">Lihat skripnya</a>.</p>
           </div>
           <div role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" hidden>
             <div class="perintah"><pre><code>irm https://ll.my.id/install.ps1 | iex</code></pre><button type="button" class="secondary salin">Salin</button></div>
-            <p class="muted">Jalankan di PowerShell. llmy butuh <a href="https://git-scm.com/download/win">Git for Windows</a> (git dan tool <code>bash</code>). <a href="install.ps1">Lihat skripnya</a>.</p>
+            <p class="muted">Jalankan di PowerShell. llmy butuh <a href="https://git-scm.com/download/win">Git for Windows</a> (git dan tool <code>bash</code>); bila belum ada, skrip menawarkan memasangnya lewat <code>winget</code>, lalu menawarkan pencarian web SearXNG. <a href="install.ps1">Lihat skripnya</a>.</p>
           </div>
           <div role="tabpanel" id="panel-sumber" aria-labelledby="tab-sumber" hidden>
             <div class="perintah"><pre><code>cargo install --locked --git https://github.com/llm-y/agent</code></pre><button type="button" class="secondary salin">Salin</button></div>
@@ -143,7 +143,7 @@ llmy</code></pre><button type="button" class="secondary salin">Salin</button></d
             <tr><td><code>--sessions</code></td><td>Daftar sesi di folder ini</td></tr>
             <tr><td><code>--no-session</code></td><td>Jangan simpan sesi</td></tr>
             <tr><td><code>--tools &lt;cara&gt;</code></td><td><code>auto</code> (bawaan), <code>native</code>, atau <code>text</code> (<code>LLMY_TOOLS</code>); lihat <a href="#api-teks">API yang hanya bisa teks</a></td></tr>
-            <tr><td><code>--allow edit,bash,memory,web</code></td><td>Tidak bertanya untuk yang disebut: edit, bash, menyimpan memori, tool internet. <code>all</code> sama dengan <code>--auto</code></td></tr>
+            <tr><td><code>--allow edit,bash,memory,web,telegram</code></td><td>Tidak bertanya untuk yang disebut: edit, bash, menyimpan memori, tool internet, kirim ke Telegram Anda. <code>all</code> sama dengan <code>--auto</code></td></tr>
             <tr><td><code>--verify &lt;perintah&gt;</code></td><td>Perintah pemeriksaan setelah edit (<code>LLMY_VERIFY</code>); <code>off</code> mematikan. Lihat <a href="#verifikasi">Verifikasi</a></td></tr>
             <tr><td><code>--mode &lt;alur&gt;</code></td><td><code>loop</code> (bawaan) atau <code>bdi</code> (<code>LLMY_MODE</code>); lihat <a href="#bdi">Mode BDI</a></td></tr>
             <tr><td><code>--plan &lt;model&gt;</code></td><td>Model perencana mode BDI, misalnya <code>groq/openai/gpt-oss-120b</code> (<code>LLMY_PLAN</code>). Bawaan: model utama</td></tr>
@@ -200,8 +200,8 @@ llmy -m groq/openai/gpt-oss-120b</code></pre><button type="button" class="second
             <tr><td><code>cohere</code></td><td>Cohere</td><td>Kunci trial: 20 permintaan per menit, 1.000 per bulan</td><td><code>COHERE_API_KEY</code></td></tr>
             <tr><td><code>nvidia</code></td><td>NVIDIA NIM</td><td>Untuk pengembangan; sekitar 40 permintaan per menit. Daftar modelnya publik, jadi kunci baru diperiksa saat dipakai</td><td><code>NVIDIA_API_KEY</code></td></tr>
             <tr><td><code>cloudflare</code></td><td>Cloudflare Workers AI</td><td>10.000 neuron per hari; butuh Account ID dan API token</td><td><code>CLOUDFLARE_API_TOKEN</code>, <code>CLOUDFLARE_ACCOUNT_ID</code></td></tr>
-            <tr><td><code>zai</code></td><td>Z.ai (GLM)</td><td>Gratis hanya <code>glm-4.7-flash</code> dan <code>glm-4.5-flash</code>; <code>glm-5.3-flash</code> dan <code>*-flashx</code> berbayar. Pakai Standard API Key</td><td><code>ZAI_API_KEY</code></td></tr>
-            <tr><td><code>bigmodel</code></td><td>Zhipu BigModel (Tiongkok)</td><td>GLM Flash gratis; batas paralel menurut level akun</td><td><code>ZHIPU_API_KEY</code></td></tr>
+            <tr><td><code>zai</code></td><td>Z.ai (GLM)</td><td>Gratis hanya <code>glm-4.5-flash</code> dan <code>glm-4.7-flash</code> (sering sibuk, 429); model lain, termasuk <code>glm-5.3-flash</code> dan <code>*-flashx</code>, berbayar. Daftar model server tidak memuat model gratis, jadi llmy menuliskannya sendiri di menu. Pakai Standard API Key</td><td><code>ZAI_API_KEY</code></td></tr>
+            <tr><td><code>bigmodel</code></td><td>Zhipu BigModel (Tiongkok)</td><td>Gratis hanya <code>glm-4.5-flash</code> dan <code>glm-4.7-flash</code> (sering sibuk); batas paralel menurut level akun</td><td><code>ZHIPU_API_KEY</code></td></tr>
             <tr><td><code>gemini</code></td><td>Google AI Studio</td><td>Batas harian kecil; data tier gratis dipakai melatih model Google</td><td><code>GEMINI_API_KEY</code></td></tr>
             <tr><td><code>kilo</code></td><td>Kilo Gateway</td><td>Tanpa akun: model <code>:free</code>, 200 permintaan per jam per IP; sebagian model melatih dari prompt</td><td>opsional</td></tr>
             <tr><td><code>deepseek</code></td><td>DeepSeek</td><td><strong>Berbayar</strong>, tanpa tier gratis: isi saldo dulu. <code>deepseek-flash</code> murah dan separuh harga di luar jam sibuk</td><td><code>DEEPSEEK_API_KEY</code></td></tr>
@@ -210,7 +210,7 @@ llmy -m groq/openai/gpt-oss-120b</code></pre><button type="button" class="second
       </div>
       <p class="alert warning">Batas gratis kecil untuk agent yang memanggil model berkali-kali per tugas, jadi siapkan diri menerima galat 429. Pakai <code>--fallback</code> agar llmy pindah ke provider lain saat kuota habis. Tool call dengan kunci asli lulus diuji untuk semua provider di tabel ini (27 November 2026).</p>
       <div class="perintah"><pre><code>llmy -m groq/openai/gpt-oss-120b --fallback cerebras/gpt-oss-120b,kilo/kilo-auto/free
-llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.7-flash</code></pre><button type="button" class="secondary salin">Salin</button></div>
+llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.5-flash</code></pre><button type="button" class="secondary salin">Salin</button></div>
 
       <h3 id="api-teks">API yang hanya bisa teks</h3>
       <p>Agent biasanya butuh API dengan <em>tool calling</em> native, yaitu model mengirim panggilan tool sebagai data terstruktur. llmy tidak mewajibkannya. Bila server hanya menerima dan membalas teks, model menulis panggilannya di dalam jawaban:</p>
@@ -254,6 +254,8 @@ llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.7-flash</code></pre><button
             <tr><td><code>/memory</code></td><td>Lihat memori</td></tr>
             <tr><td><code>/clear</code></td><td>Mulai percakapan baru</td></tr>
             <tr><td><code>/copy</code></td><td>Salin jawaban terakhir (terminal yang mendukung OSC 52)</td></tr>
+            <tr><td><code>/searxng</code></td><td>Pasang pencarian web SearXNG sekarang, tanpa menu; dipakai mulai llmy dibuka lagi (<code>llmy -c</code> melanjutkan percakapan)</td></tr>
+            <tr><td><code>/lapor [catatan]</code></td><td>Laporan bug giliran terakhir, siap kirim ke <a href="https://t.me/buglaporbot">@buglaporbot</a>: klik tautannya, Telegram terbuka dengan isi laporan, Anda yang menekan kirim. Lihat <a href="#lapor">Melaporkan masalah</a></td></tr>
             <tr><td><code>/exit</code></td><td>Keluar</td></tr>
             <tr><td><code>@nama-file</code></td><td>Sebut file; daftar file muncul saat mengetik</td></tr>
             <tr><td><kbd>Enter</kbd></td><td>Kirim. Saat llmy bekerja, pesan diantrekan</td></tr>
@@ -364,7 +366,8 @@ llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.7-flash</code></pre><button
             <tr><td><code>spider</code></td><td>Jelajahi situs: halaman awal dan tautan di host yang sama (kedalaman sampai 3, paling banyak 30 halaman)</td><td>Tidak perlu</td></tr>
             <tr><td><code>wikipedia</code></td><td>Cari artikel Wikipedia dalam bahasa apa pun (<code>lang</code>, mis. <code>id</code>), lalu baca isinya sebagai teks</td><td>Tidak perlu</td></tr>
             <tr><td><code>stackoverflow</code></td><td>Cari pertanyaan di Stack Overflow atau situs Stack Exchange lain (mis. pesan galat), lalu baca pertanyaan beserta jawaban teratas. Kode tetap berindentasi</td><td>Tidak perlu (300 permintaan per hari per IP)</td></tr>
-            <tr><td><code>searxng</code></td><td>Pencarian web umum lewat SearXNG yang Anda jalankan sendiri</td><td>Tidak perlu; isi alamatnya (<code>SEARXNG_URL</code>)</td></tr>
+            <tr><td><code>searxng</code></td><td>Pencarian web umum lewat SearXNG yang Anda jalankan sendiri; kategori <code>news</code> untuk berita</td><td>Tidak perlu; isi alamatnya (<code>SEARXNG_URL</code>)</td></tr>
+            <tr><td><code>berita</code></td><td>Berita utama atau berita menurut kata kunci dari RSS Google News (Indonesia atau Inggris). Hanya ada bila pencarian web belum aktif</td><td>Tidak perlu</td></tr>
             <tr><td><code>tavily</code></td><td>Pencarian web dengan jawaban singkat dan sumber</td><td><code>TAVILY_API_KEY</code></td></tr>
             <tr><td><code>exa</code></td><td>Pencarian web semantik</td><td><code>EXA_API_KEY</code></td></tr>
             <tr><td><code>linkup</code></td><td>Pencarian web dengan sumber</td><td><code>LINKUP_API_KEY</code></td></tr>
@@ -376,6 +379,7 @@ llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.7-flash</code></pre><button
         </table>
       </div>
       <p>Halaman panjang tidak dikirim utuh ke model. HTML diambil isi utamanya (<code>&lt;main&gt;</code> atau <code>&lt;article&gt;</code>; menu, sidebar, footer, dan form dibuang), lalu dibagi per bagian. Tanpa argumen tambahan, model menerima bagian pertama beserta daftar judul bagian. Dengan <code>find</code> (misalnya pertanyaan atau kata kunci), llmy memilih paragraf yang paling cocok di komputer sendiri (BM25, tanpa jaringan dan tanpa model); dengan <code>part</code>, model membuka bagian tertentu. Halaman yang sudah diambil disimpan 15 menit selama llmy berjalan, jadi mencari hal lain atau membuka bagian lain tidak mengambil ulang. Berlaku untuk <code>curl</code>, <code>spider</code>, <code>firecrawl</code>, dan <code>brightdata</code>. Pada 6 halaman dokumentasi asli, jawaban yang dicari terbawa di 6 halaman dengan <code>find</code> (rata-rata 4,8 KB), sedangkan 12.000 byte pertama hanya memuatnya di 3 halaman (rata-rata 11,4 KB).</p>
+      <p><strong>Alamat tebakan.</strong> Model kecil sering menebak alamat (mis. <code>kompas.com/trending</code>) dan mendapat 404. Bila model memanggil <code>curl</code> ke alamat yang tidak berasal dari pesan Anda atau dari hasil tool, sebelum ada pencarian di giliran itu, llmy mencari dulu dengan <code>searxng</code> (permintaan berita: kategori <code>news</code>; tanpa pencarian web: <code>berita</code>) dan mengembalikan hasilnya ke model, paling banyak dua kali per giliran. Alamat yang Anda sebut sendiri tetap langsung diambil. <code>LLMY_URL_GUESS=off</code> mematikannya.</p>
       <p>Kunci dipasang lewat menu <code>llmy setup</code> (atau <code>/setup</code>), baris <strong>Kunci tool internet</strong>: pilih layanan, tempel kunci, Enter. Kunci disimpan di <code>api.json</code>; variabel env dengan nama yang sama didahulukan. Tavily, Exa, Linkup, dan Firecrawl punya paket gratis bulanan (Desember 2026). <code>wikipedia</code> dan <code>stackoverflow</code> selalu ada tanpa kunci, dan <code>searxng</code> tanpa kunci bila alamatnya diisi; lihat <a href="#searxng">SearXNG</a>. Kunci yang dipasang di tengah sesi berlaku saat llmy dijalankan lagi, karena daftar tool tidak berubah di tengah percakapan.</p>
       <p>Tool yang butuh kunci hanya ditawarkan ke model bila kuncinya ada, dan kunci itu tidak terlihat oleh perintah <code>bash</code>. Tool lokal <code>ls</code> menampilkan isi folder dengan ukuran file (pohon sampai kedalaman 3; <code>.git</code>, <code>node_modules</code>, <code>target</code>, dan sejenisnya tidak ditelusuri), tanpa izin di dalam folder kerja; <code>head</code> dan <code>tail</code> membaca awal atau akhir file; <code>essence</code> mengambil URL, email, DOI, dan kata kunci dari teks tanpa jaringan.</p>
       <div class="perintah"><pre><code>export TAVILY_API_KEY=kunci-anda
@@ -413,17 +417,27 @@ llmy --allow web -p "cari berita terbaru tentang Rust 2026"</code></pre><button 
       </div>
       <p>Linux, macOS, dan Windows diuji di GitHub Actions (Desember 2026). Windows tidak didukung resmi oleh SearXNG; llmy melewati beberapa file contoh konfigurasi yang namanya tidak sah di Windows dan memberi tiruan modul Unix <code>pwd</code> yang hanya dipakai bila Valkey gagal. Hasil dari DuckDuckGo sering kosong karena CAPTCHA; mesin lain tetap menjawab. SearXNG yang sudah Anda jalankan sendiri bisa dipakai lewat <strong>Isi alamat sendiri</strong> di menu yang sama, atau env <code>SEARXNG_URL</code>; formatnya harus mengizinkan <code>json</code> (<code>search: formats: [html, json]</code> di <code>settings.yml</code>).</p>
 
-      <h3 id="telegram">Bot Telegram: laporan, izin, dan kirim file</h3>
+      <h3 id="telegram">Bot Telegram: laporan, izin, dan kirim file dua arah</h3>
       <p>llmy bisa memakai bot Telegram milik Anda sendiri. Selama llmy terbuka di terminal:</p>
       <ul>
         <li><strong>Laporan:</strong> giliran yang lebih lama dari 30 detik dilaporkan saat selesai (dengan cuplikan 500 karakter jawaban) atau saat berhenti karena galat.</li>
         <li><strong>Izin:</strong> izin yang tidak dijawab di terminal dalam 20 detik dikirim ke Telegram dengan tombol <strong>Ya</strong> / <strong>Tidak</strong>. Jawaban yang masuk lebih dulu, dari terminal atau Telegram, yang dipakai; pesan di Telegram lalu diganti dengan jawabannya. Izin untuk path di luar folder kerja, <code>.git</code>, atau file rahasia tidak bisa dijawab dari Telegram.</li>
         <li><strong>Pesan:</strong> teks yang Anda kirim ke bot menjadi pesan untuk agent; bila agent sedang bekerja, pesan diantrekan. Giliran yang dimulai dari Telegram selalu dilaporkan. <code>/stop</code> menghentikan giliran; perintah <code>/</code> lain hanya dari terminal.</li>
         <li><strong>File:</strong> dokumen, foto, audio, atau video (maks. 20 MB) disimpan di folder <code>inbox/</code> di folder kerja. Keterangan file menjadi pesan untuk agent beserta path-nya; file tanpa keterangan disertakan ke pesan berikutnya.</li>
+        <li><strong>Agent mengirim ke Anda:</strong> minta misalnya "kirim grafik.png ke Telegram saya". Tool <code>telegram</code> mengirim pesan, gambar (jpg, png, webp; gif sebagai animasi), suara (ogg sebagai pesan suara; mp3, m4a sebagai audio), video mp4, atau file lain sebagai dokumen, maks. 50 MB. Penerimanya selalu chat yang dipasang, bukan orang lain. Setiap kiriman ditanya dulu (<code>--allow telegram</code> atau mode auto untuk tanpa tanya); file di luar folder kerja, di <code>.git</code>, atau file rahasia seperti <code>.env</code> selalu ditanya di terminal. Kunci dan token yang dikenal llmy disamarkan dari teks. Tool ini juga jalan dengan <code>llmy -p</code>, dan hanya ada bila bot sudah dipasang.</li>
       </ul>
       <p>Memasang: di Telegram buka <a href="https://t.me/BotFather">@BotFather</a>, kirim <code>/newbot</code>, salin tokennya. Lalu buka <code>llmy setup</code> (atau <code>/setup</code>) → <strong>Bot Telegram</strong>, tempel token, dan kirim kode enam angka yang tampil ke bot dari akun Telegram Anda. Hanya chat pribadi yang mengirim kode itu yang dilayani; pesan dan tombol dari akun lain atau grup diabaikan. Token dan chat disimpan di <code>api.json</code> (bisa juga env <code>LLMY_TELEGRAM_TOKEN</code> dan <code>LLMY_TELEGRAM_CHAT</code>), hanya dikirim ke <code>api.telegram.org</code>, dan tidak terlihat oleh perintah <code>bash</code>.</p>
       <p class="alert warning">Pesan bot Telegram tidak terenkripsi ujung ke ujung. Cuplikan jawaban, perintah yang meminta izin, dan file yang Anda kirim melewati server Telegram. Siapa pun yang memegang akun Telegram Anda bisa memberi tugas dan menyetujui izin selama llmy terbuka.</p>
       <p>Pakai bot tersendiri untuk llmy: satu bot hanya bisa dibaca satu program. Bila bot dipakai llmy lain atau rprompt, llmy memberi tahu dan hanya mengirim laporan. Pesan yang masuk saat llmy belum dibuka dibuang. <code>LLMY_TELEGRAM_MIN</code> dan <code>LLMY_TELEGRAM_WAIT</code> (detik) mengubah batas 30 dan 20 detik; <code>LLMY_TELEGRAM=off</code> mematikannya. Hanya mode interaktif, bukan <code>-p</code>.</p>
+
+      <h3 id="lapor">Melaporkan masalah</h3>
+      <p>Saat giliran macet atau galat, llmy menawarkan tautan <strong>Kirim laporan ke @buglaporbot</strong> (sekali per sesi). Ketik <code>/lapor</code>, atau <code>/lapor catatan Anda</code>, kapan saja untuk giliran terakhir; di luar llmy: <code>llmy lapor [catatan]</code>. Tautan itu membuka chat <a href="https://t.me/buglaporbot">@buglaporbot</a> di Telegram dengan laporan sudah terisi di kotak pesan. Anda membaca dan boleh mengeditnya, lalu menekan kirim sendiri; tanpa itu tidak ada yang terkirim.</p>
+      <ul>
+        <li>Isinya: versi, sistem operasi, model, cara giliran berakhir, urutan tool dan galatnya, potongan permintaan, dan catatan Anda. Folder proyek ditulis <code>&lt;proyek&gt;</code>, folder home <code>~</code>, dan kunci yang dikenal llmy dibuang. Isi file tidak ikut.</li>
+        <li>Bila bot Telegram Anda terpasang, laporan yang sama juga dikirim ke chat Anda sebagai tombol, jadi bisa dilapor dari HP.</li>
+        <li>Di terminal tautannya bisa diklik (Ctrl+klik) pada terminal yang mendukung OSC 8; <code>/lapor</code> juga menyalinnya ke clipboard. Pertama kali, tekan <strong>Start</strong> di chat bot, lalu klik tautannya lagi.</li>
+        <li><code>LLMY_LAPOR=off</code> mematikan tawaran otomatis.</li>
+      </ul>
 
       <h3 id="agents">Instruksi proyek</h3>
       <p>Tulis aturan proyek di <code>AGENTS.md</code> (atau <code>CLAUDE.md</code> bila tidak ada). llmy membaca file itu dari akar git sampai folder kerja, ditambah instruksi pribadi di <code>~/.config/llmy/AGENTS.md</code>. Totalnya dibatasi sekitar 8.000 byte; yang terdekat dengan folder kerja didahulukan.</p>

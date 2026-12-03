@@ -54,7 +54,11 @@ main() {
         *) echo "Tambahkan ke PATH: export PATH=\"$dir:\$PATH\"" ;;
     esac
     command -v git > /dev/null || echo "llmy membutuhkan git. Pasang dulu: sudo apt install git (Linux) atau xcode-select --install (macOS)"
-    command -v ollama > /dev/null || echo "Ollama belum ada. Pasang dari https://ollama.com/download, lalu: ollama pull qwen3.5:9b"
+    if ! command -v ollama > /dev/null; then
+        echo "Model: Ollama lokal tidak wajib. Jalankan llmy, atau llmy setup, lalu pilih API gratis (Groq, OpenRouter, Gemini, ...)"
+        echo "       atau Server sendiri (Ollama di komputer lain/domain, Ollama Cloud, vLLM, LM Studio)."
+        echo "       Ollama lokal: https://ollama.com/download, lalu: ollama pull qwen3.5:9b"
+    fi
 }
 
 unduh() {

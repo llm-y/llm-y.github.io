@@ -41,6 +41,8 @@
         Write-Host 'llmy membutuhkan Git for Windows (git dan tool bash): winget install --id Git.Git -e, atau https://git-scm.com/download/win'
     }
     if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
-        Write-Host 'Ollama belum ada. Pasang dari https://ollama.com/download, lalu: ollama pull qwen3.5:9b'
+        Write-Host 'Model: Ollama lokal tidak wajib. Jalankan llmy, atau llmy setup, lalu pilih API gratis (Groq, OpenRouter, Gemini, ...)'
+        Write-Host '       atau Server sendiri (Ollama di komputer lain/domain, Ollama Cloud, vLLM, LM Studio).'
+        Write-Host '       Ollama lokal: https://ollama.com/download, lalu: ollama pull qwen3.5:9b'
     }
 }

@@ -262,6 +262,7 @@ llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.5-flash</code></pre><button
             <tr><td><kbd>Alt</kbd>+<kbd>Enter</kbd> atau <kbd>Ctrl</kbd>+<kbd>J</kbd></td><td>Baris baru</td></tr>
             <tr><td><kbd>Esc</kbd></td><td>Hentikan; pesan antre kembali ke kotak input</td></tr>
             <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd></td><td>Hentikan; dua kali untuk keluar</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>L</kbd></td><td>Gambar ulang layar, misalnya sesudah menempel lagi ke sesi terminal (s, tmux, screen). Saat ukuran jendela berubah, llmy melakukannya sendiri</td></tr>
           </tbody>
         </table>
       </div>
@@ -407,9 +408,9 @@ llmy --allow web -p "cari berita terbaru tentang Rust 2026"</code></pre><button 
       <p>Dengan pencarian sebelum menulis (pengukuran kedua, 60 pasang jawaban), jawaban ber-DOI buruk turun dari 24 menjadi 2 dari 60, dan energi per jawaban turun sekitar 38%, karena model yang sudah memegang rekaman asli jarang dikembalikan gerbang. Mode ketat tidak menurunkannya lagi; kelebihannya yang tersisa adalah entri <code>.bib</code> yang hampir selalu ber-DOI.</p>
 
       <h3 id="pdf">Membaca PDF</h3>
-      <p>Model membaca PDF, termasuk artikel ilmiah dua kolom, dengan tool <code>pdf</code>: teks per halaman dengan urutan kolom yang benar, halaman tertentu (<code>pages</code>), bagian yang dicari (<code>find</code>), dan daftar pustaka beserta DOI-nya (<code>references</code>) yang bisa langsung dimasukkan ke <code>.bib</code> lewat tool <code>bibtex</code>. Mesinnya PDFium (dari Chromium), sekitar 8 MB, diunduh llmy saat pertama dibutuhkan tanpa admin; bisa juga dipasang lebih dulu:</p>
+      <p>Model membaca PDF, termasuk artikel ilmiah dua kolom, dengan tool <code>pdf</code>: teks per halaman dengan urutan kolom yang benar, halaman tertentu (<code>pages</code>), satu bagian utuh menurut judulnya (<code>section</code>, misalnya Methodology atau 4.2; daftar bagian ditampilkan di awal), paragraf yang paling relevan (<code>find</code>), dan daftar pustaka beserta DOI-nya (<code>references</code>) yang bisa langsung dimasukkan ke <code>.bib</code> lewat tool <code>bibtex</code>. Mesinnya PDFium (dari Chromium), sekitar 8 MB, diunduh llmy saat pertama dibutuhkan tanpa admin; bisa juga dipasang lebih dulu:</p>
       <div class="perintah"><pre><code>llmy pdf install</code></pre><button type="button" class="secondary salin">Salin</button></div>
-      <p>Pilihan ini hasil pengukuran pada lima artikel dua kolom (urutan kolom benar 126 dari 128 sambungan, daftar pustaka utuh, lima artikel dalam 3 detik), dibandingkan dengan pdftotext, pymupdf4llm, Docling, pdf_oxide, anydoc, dan pdf2md. Baris tabel dipertahankan satu per baris tanpa penanda kolom; angka penting tetap perlu dicek ke halaman PDF. <code>llmy pdf teks artikel.pdf</code> mencetak teksnya di terminal.</p>
+      <p>Pilihan ini hasil pengukuran pada lima artikel dua kolom (urutan kolom benar 126 dari 128 sambungan, daftar pustaka utuh, lima artikel dalam 3 detik), dibandingkan dengan pdftotext, pymupdf4llm, Docling, pdf_oxide, anydoc, dan pdf2md. Baris tabel dipertahankan satu per baris tanpa penanda kolom; angka penting tetap perlu dicek ke halaman PDF. <code>llmy pdf teks artikel.pdf</code> mencetak teksnya di terminal, dan <code>llmy pdf teks artikel.pdf "methodology"</code> hanya bagian itu.</p>
       <h3 id="latex">LaTeX dengan Tectonic</h3>
       <p>llmy memeriksa dan mengompilasi naskah LaTeX dengan <a href="https://tectonic-typesetting.github.io">Tectonic</a>: satu program (sekitar 26 MB), sama di Linux, macOS, dan Windows, menjalankan BibTeX dan kompilasi ulang sendiri, dan hanya mengunduh paket LaTeX yang dipakai naskah (kompilasi pertama butuh internet dan bisa beberapa menit; berikutnya memakai cache). Tidak perlu memasang TeX Live.</p>
       <div class="perintah"><pre><code>llmy tectonic install</code></pre><button type="button" class="secondary salin">Salin</button></div>

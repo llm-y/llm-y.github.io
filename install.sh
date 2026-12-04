@@ -73,14 +73,15 @@ tanya() {
     case $jawab in [nN]*) return 1 ;; *) return 0 ;; esac
 }
 
-# llmy butuh git (snapshot dan undo). Paket sistem: lewat sudo, password ditanya sudo sendiri.
+# git disarankan (perintah git dari model); snapshot dan undo llmy jalan tanpa git (gitoxide di dalam llmy).
+# Paket sistem: lewat sudo, password ditanya sudo sendiri.
 pasang_git() {
     command -v git > /dev/null && return 0
     saran="Pasang nanti: sudo apt install git (Linux) atau xcode-select --install (macOS)"
     case ${LLMY_GIT:-tanya} in
-        no) echo "llmy membutuhkan git. $saran"; return 0 ;;
+        no) echo "git tidak dipasang; snapshot dan undo llmy tetap jalan. $saran"; return 0 ;;
         yes) ;;
-        *) tanya "llmy membutuhkan git, yang belum terpasang. Pasang sekarang?" || { echo "git dilewati. $saran"; return 0; } ;;
+        *) tanya "git belum terpasang (disarankan untuk perintah git; snapshot dan undo llmy jalan tanpa git). Pasang sekarang?" || { echo "git dilewati. $saran"; return 0; } ;;
     esac
     sudo=""
     if [ "$(id -u)" -ne 0 ]; then

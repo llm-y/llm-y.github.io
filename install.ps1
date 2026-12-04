@@ -55,7 +55,7 @@
     }
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
         $saran = 'Pasang nanti: winget install --id Git.Git -e, atau https://git-scm.com/download/win'
-        if (& $mau 'LLMY_GIT' 'llmy membutuhkan Git for Windows (git dan tool bash), yang belum terpasang. Pasang sekarang lewat winget?') {
+        if (& $mau 'LLMY_GIT' 'llmy membutuhkan Git for Windows untuk tool bash (snapshot dan undo llmy jalan tanpa git). Pasang sekarang lewat winget?') {
             if (Get-Command winget -ErrorAction SilentlyContinue) {
                 winget install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements
                 $env:Path += ';' + (Join-Path $env:ProgramFiles 'Git\cmd')

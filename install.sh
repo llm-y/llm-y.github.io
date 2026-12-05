@@ -5,14 +5,23 @@
 # LLMY_DIR=$HOME/bin    folder tujuan  (bawaan: ~/.local/bin)
 # LLMY_GIT=yes|no       pasang git bila belum ada, tanpa bertanya (bawaan: tanya)
 # LLMY_SEARXNG=yes|no   pasang pencarian web SearXNG, tanpa bertanya (bawaan: tanya)
+# LLMY_LIBC=gnu|musl    paksa versi Linux (bawaan: glibc bila ada; musl statis untuk Alpine)
 set -eu
+
+# Sistem memakai glibc (bukan musl seperti Alpine).
+glibc() {
+    [ -n "${LLMY_LIBC:-}" ] && { [ "$LLMY_LIBC" = gnu ]; return; }
+    getconf GNU_LIBC_VERSION > /dev/null 2>&1 && return 0
+    ldd --version 2>&1 | grep -qiE 'glibc|gnu libc'
+}
 
 main() {
     repo=https://github.com/llm-y/agent/releases
     dir=${LLMY_DIR:-$HOME/.local/bin}
 
     case $(uname -s) in
-        Linux) os=unknown-linux-musl ;;
+        # glibc: versi yang bisa memuat pustaka (PDFium); musl statis untuk Alpine dan sejenisnya.
+        Linux) if glibc; then os=unknown-linux-gnu; else os=unknown-linux-musl; fi ;;
         Darwin) os=apple-darwin ;;
         *) gagal "sistem $(uname -s) belum didukung" ;;
     esac
@@ -31,7 +40,13 @@ main() {
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
     echo "Mengunduh $file"
-    unduh "$url/$file" "$tmp/$file"
+    if ! coba_unduh "$url/$file" "$tmp/$file" 2> /dev/null; then
+        [ "$os" = unknown-linux-gnu ] || gagal "tidak bisa mengunduh $url/$file"
+        # Rilis lama belum punya versi glibc.
+        file=llmy-$arch-unknown-linux-musl.tar.gz
+        echo "Mengunduh $file"
+        unduh "$url/$file" "$tmp/$file"
+    fi
     unduh "$url/SHA256SUMS" "$tmp/SHA256SUMS"
     (
         cd "$tmp"
@@ -113,14 +128,19 @@ pasang_searxng() {
     "$1" searxng install || echo "SearXNG gagal dipasang. $nanti"
 }
 
-unduh() {
+# Unduh tanpa menghentikan skrip bila gagal.
+coba_unduh() {
     if command -v curl > /dev/null; then
-        curl -fsSL --proto '=https' -o "$2" "$1" || gagal "tidak bisa mengunduh $1"
+        curl -fsSL --proto '=https' -o "$2" "$1"
     elif command -v wget > /dev/null; then
-        wget -q -O "$2" "$1" || gagal "tidak bisa mengunduh $1"
+        wget -q -O "$2" "$1"
     else
         gagal "butuh curl atau wget"
     fi
+}
+
+unduh() {
+    coba_unduh "$1" "$2" || gagal "tidak bisa mengunduh $1"
 }
 
 gagal() {

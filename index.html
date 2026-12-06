@@ -84,6 +84,7 @@
             <div class="perintah"><pre><code>cargo install --locked --git https://github.com/llm-y/agent</code></pre><button type="button" class="secondary salin">Salin</button></div>
             <p class="muted">Butuh Rust 1.91 atau lebih baru dan compiler C.</p>
           </div>
+          <p class="muted">Pembaruan: saat dibuka, llmy memeriksa versi terbaru paling sering sekali sehari, lalu menampilkan isi rilisnya dan menawarkan Perbarui sekarang, Nanti, atau Jangan tanya lagi; tidak ada yang dipasang tanpa Anda pilih. Checksum diperiksa, binary baru dicoba jalan dulu, dan versi lama disimpan. Kapan saja: <code>llmy update</code>, <code>llmy update --cek</code>, <code>llmy update --rollback</code>, atau <code>/update</code> di chat. Matikan pengecekan dengan <code>LLMY_UPDATE=off</code>.</p>
         </li>
         <li>
           <h3>Siapkan model</h3>
@@ -258,6 +259,7 @@ llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.5-flash</code></pre><button
             <tr><td><code>/clear</code></td><td>Mulai percakapan baru</td></tr>
             <tr><td><code>/copy</code></td><td>Salin jawaban terakhir sebagai Markdown asli (terminal yang mendukung OSC 52). Di layar, tabel digambar bergaris dengan perataan kolom (sel dibungkus bila terminal sempit), blok kode diberi label bahasa, daftar dan kutipan dirapikan</td></tr>
             <tr><td><code>/searxng</code></td><td>Pasang pencarian web SearXNG sekarang, tanpa menu; dipakai mulai llmy dibuka lagi (<code>llmy -c</code> melanjutkan percakapan)</td></tr>
+            <tr><td><code>/update</code></td><td>Periksa dan pasang versi terbaru llmy; berlaku saat llmy dibuka lagi (<code>llmy -c</code> melanjutkan percakapan)</td></tr>
             <tr><td><code>/lapor [catatan]</code></td><td>Laporan bug giliran terakhir, siap kirim ke <a href="https://t.me/buglaporbot">@buglaporbot</a>: klik tautannya, Telegram terbuka dengan isi laporan, Anda yang menekan kirim. Lihat <a href="#lapor">Melaporkan masalah</a></td></tr>
             <tr><td><code>/exit</code></td><td>Keluar</td></tr>
             <tr><td><code>@nama-file</code></td><td>Sebut file; daftar file muncul saat mengetik</td></tr>

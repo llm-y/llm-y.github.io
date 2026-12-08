@@ -253,6 +253,7 @@ llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.5-flash</code></pre><button
             <tr><td><code>/mode [loop|bdi]</code></td><td>Menu alur kerja, atau langsung dengan nama; lihat <a href="#bdi">Mode BDI</a></td></tr>
             <tr><td><code>/vision</code></td><td>Menu model vision pembantu untuk model teks: lokal, auto, pilih satu model, atau off</td></tr>
             <tr><td><code>/review</code></td><td>Menu peninjau jawaban: auto, pilih satu model, atau off</td></tr>
+            <tr><td><code>/loop [interval] permintaan</code></td><td>Periksa berkala: permintaan yang sama dikirim lagi tiap interval (<code>30m</code>, <code>2h</code>, <code>1d</code>; paling cepat 1 menit) atau, tanpa interval, pada jeda yang dipilih model. <code>/loop</code> menampilkan status, <code>/loop stop</code> menghentikan. Lihat <a href="#loop">Pemeriksaan berkala</a></td></tr>
             <tr><td><code>/undo</code></td><td>Kembalikan file yang diubah giliran terakhir, termasuk lewat <code>bash</code>. Bisa diulang sampai 20 giliran ke belakang</td></tr>
             <tr><td><code>/compact</code></td><td>Ringkas percakapan untuk menghemat context</td></tr>
             <tr><td><code>/remember [all] fakta</code></td><td>Simpan ke memori proyek, atau semua proyek dengan <code>all</code></td></tr>
@@ -449,6 +450,15 @@ llmy --allow web -p "cari berita terbaru tentang Rust 2026"</code></pre><button 
         </table>
       </div>
       <p>Linux, macOS, dan Windows diuji di GitHub Actions (Desember 2026). Windows tidak didukung resmi oleh SearXNG; llmy melewati beberapa file contoh konfigurasi yang namanya tidak sah di Windows dan memberi tiruan modul Unix <code>pwd</code> yang hanya dipakai bila Valkey gagal. Hasil dari DuckDuckGo sering kosong karena CAPTCHA; mesin lain tetap menjawab. SearXNG yang sudah Anda jalankan sendiri bisa dipakai lewat <strong>Isi alamat sendiri</strong> di menu yang sama, atau env <code>SEARXNG_URL</code>; formatnya harus mengizinkan <code>json</code> (<code>search: formats: [html, json]</code> di <code>settings.yml</code>).</p>
+
+      <h3 id="loop">Pemeriksaan berkala: <code>/loop</code></h3>
+      <p>Untuk tugas seperti "cek build tiap 30 menit, kabari kalau selesai". Ketik misalnya <code>/loop 30m cek apakah build di log.txt sudah selesai; kalau sudah, kirim ringkasannya ke Telegram saya</code>. Pemeriksaan pertama langsung jalan; sesudahnya llmy mengirim permintaan yang sama tiap 30 menit saat sedang diam (pesan Anda didahulukan). Model memakai tool seperti biasa, dengan izin seperti biasa: pakai mode auto atau <code>--allow</code> agar pemeriksaan tidak menunggu jawaban Anda. Bila tujuan atau syarat berhenti di permintaan sudah tercapai, model menghentikan loop lewat tool <code>wakeup</code>.</p>
+      <ul>
+        <li><strong>Tanpa interval</strong> (<code>/loop pantau antrean render</code>): model memilih jeda berikutnya (1 menit sampai 1 hari) menurut seberapa cepat yang dipantau berubah; bila tidak memilih, 20 menit.</li>
+        <li><strong>Kabar:</strong> jawaban tiap pemeriksaan tampil di terminal. Laporan Telegram per giliran tidak dikirim untuk pemeriksaan, jadi sebutkan di permintaan bila ingin dikabari ("kirim ke Telegram saya kalau sudah selesai"). Saat loop berakhir, llmy selalu mengabari Telegram (bila bot terpasang) beserta cuplikan jawaban terakhir.</li>
+        <li><strong>Berhenti:</strong> <code>/loop stop</code>, model memanggil <code>wakeup</code>, 5 pemeriksaan gagal beruntun, atau sesudah 7 hari. Model kecil sering hanya menulis "pemeriksaan dihentikan" tanpa memanggil <code>wakeup</code>; llmy lalu mengingatkannya sekali, dan bila jawabannya tetap menyatakan selesai, llmy yang menghentikan loop. Model kecil juga suka menyalin jawaban pemeriksaan sebelumnya tanpa memeriksa lagi; pemeriksaan yang selesai tanpa satu tool pun dikembalikan sekali agar benar-benar diperiksa. <code>LLMY_LOOP_NUDGE=off</code> mematikan kedua penjagaan ini. Footer menampilkan sisa waktu, mis. <code>⟳ 12 mnt</code>.</li>
+        <li>Hanya selama llmy terbuka; jalankan di <code>s</code> atau tmux agar tetap hidup saat terminal ditutup. Satu loop per sesi; <code>/loop</code> baru menggantikan yang lama. Tidak ada di <code>-p</code> dan tidak bisa dimulai dari Telegram. Setiap pemeriksaan menambah riwayat percakapan; bila context penuh, riwayat diringkas otomatis.</li>
+      </ul>
 
       <h3 id="telegram">Bot Telegram: laporan, izin, dan kirim file dua arah</h3>
       <p>llmy bisa memakai bot Telegram milik Anda sendiri. Selama llmy terbuka di terminal:</p>

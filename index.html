@@ -205,11 +205,12 @@ llmy -m groq/openai/gpt-oss-120b</code></pre><button type="button" class="second
             <tr><td><code>bigmodel</code></td><td>Zhipu BigModel (Tiongkok)</td><td>Gratis hanya <code>glm-4.5-flash</code> dan <code>glm-4.7-flash</code> (sering sibuk); batas paralel menurut level akun</td><td><code>ZHIPU_API_KEY</code></td></tr>
             <tr><td><code>gemini</code></td><td>Google AI Studio</td><td>Batas harian kecil; data tier gratis dipakai melatih model Google</td><td><code>GEMINI_API_KEY</code></td></tr>
             <tr><td><code>kilo</code></td><td>Kilo Gateway</td><td>Tanpa akun: model <code>:free</code>, 200 permintaan per jam per IP; sebagian model melatih dari prompt</td><td>opsional</td></tr>
+            <tr><td><code>alibaba</code></td><td>Alibaba Model Studio (Qwen, juga Kimi, GLM, DeepSeek)</td><td>Kuota gratis per model, umumnya 1 juta token selama 90 hari, hanya untuk kunci region Singapura. Sesudah habis <strong>otomatis ditagih</strong>, kecuali <em>Free Quota Only</em> dinyalakan di konsol. <code>qwen-flash</code> dan <code>qwen-plus</code> tidak lagi diberi kuota untuk pengguna baru. Kunci terikat region: alamat workspace atau region lain lewat <code>ALIBABA_BASE_URL</code> (hanya <code>https://*.aliyuncs.com</code>)</td><td><code>ALIBABA_API_KEY</code> atau <code>DASHSCOPE_API_KEY</code></td></tr>
             <tr><td><code>deepseek</code></td><td>DeepSeek</td><td><strong>Berbayar</strong>, tanpa tier gratis: isi saldo dulu. <code>deepseek-flash</code> murah dan separuh harga di luar jam sibuk</td><td><code>DEEPSEEK_API_KEY</code></td></tr>
           </tbody>
         </table>
       </div>
-      <p class="alert warning">Batas gratis kecil untuk agent yang memanggil model berkali-kali per tugas, jadi siapkan diri menerima galat 429. Pakai <code>--fallback</code> agar llmy pindah ke provider lain saat kuota habis. Tool call dengan kunci asli lulus diuji untuk semua provider di tabel ini (27 November 2026).</p>
+      <p class="alert warning">Batas gratis kecil untuk agent yang memanggil model berkali-kali per tugas, jadi siapkan diri menerima galat 429. Pakai <code>--fallback</code> agar llmy pindah ke provider lain saat kuota habis. Tool call dengan kunci asli lulus diuji untuk semua provider di tabel ini (27 November 2026; Alibaba 8 Desember 2026).</p>
       <div class="perintah"><pre><code>llmy -m groq/openai/gpt-oss-120b --fallback cerebras/gpt-oss-120b,kilo/kilo-auto/free
 llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.5-flash</code></pre><button type="button" class="secondary salin">Salin</button></div>
 

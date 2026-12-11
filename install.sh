@@ -6,6 +6,7 @@
 # LLMY_GIT=yes|no       pasang git bila belum ada, tanpa bertanya (bawaan: tanya)
 # LLMY_SEARXNG=yes|no   pasang pencarian web SearXNG, tanpa bertanya (bawaan: tanya)
 # LLMY_LIBC=gnu|musl    paksa versi Linux (bawaan: glibc bila ada; musl statis untuk Alpine)
+# LLMY_PATH=no          jangan tambahkan folder llmy ke file profil shell (.zshrc, .bashrc, ...)
 set -eu
 
 # Sistem memakai glibc (bukan musl seperti Alpine).
@@ -66,10 +67,7 @@ main() {
     mv -f "$dir/.llmy.baru" "$dir/llmy"
     echo "Terpasang: $("$dir/llmy" --version) di $dir/llmy"
 
-    case ":$PATH:" in
-        *":$dir:"*) ;;
-        *) echo "Tambahkan ke PATH: export PATH=\"$dir:\$PATH\"" ;;
-    esac
+    pasang_path "$dir"
     pasang_git
     pasang_searxng "$dir/llmy"
     if ! command -v ollama > /dev/null; then
@@ -77,6 +75,37 @@ main() {
         echo "       atau Server sendiri (Ollama di komputer lain/domain, Ollama Cloud, vLLM, LM Studio)."
         echo "       Ollama lokal: https://ollama.com/download, lalu: ollama pull qwen3.5:9b"
     fi
+}
+
+# Folder llmy ke PATH lewat file profil shell, untuk terminal baru. Terminal tempat `curl | sh` dijalankan tidak bisa
+# diubah dari sini. macOS tidak punya ~/.local/bin di PATH; Linux Mint/Ubuntu menambahkannya lewat ~/.profile hanya bila
+# folder itu sudah ada saat login (laporan pengguna 2026-12-11). LLMY_PATH=no: tidak menyentuh file profil.
+pasang_path() {
+    case ":$PATH:" in *":$1:"*) return 0 ;; esac
+    sekarang="export PATH=\"$1:\$PATH\""
+    if [ "${LLMY_PATH:-yes}" = no ]; then
+        echo "Tambahkan ke PATH: $sekarang"
+        return 0
+    fi
+    case ${SHELL:-} in
+        */zsh | zsh) rc=${ZDOTDIR:-$HOME}/.zshrc ;;
+        # Terminal macOS membuka shell login (membaca .bash_profile, bukan .bashrc).
+        */bash | bash) if [ "$(uname -s)" = Darwin ]; then rc=$HOME/.bash_profile; else rc=$HOME/.bashrc; fi ;;
+        */fish | fish) rc=${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/llmy.fish ;;
+        *) rc=$HOME/.profile ;;
+    esac
+    if [ "${rc##*.}" = fish ]; then
+        baris=$(printf 'contains "%s" $PATH; or set -gx PATH "%s" $PATH' "$1" "$1")
+    else
+        baris=$(printf 'case ":$PATH:" in *":%s:"*) ;; *) export PATH="%s:$PATH" ;; esac' "$1" "$1")
+    fi
+    # Dalam daftar ||: kegagalan tidak menghentikan skrip (set -e).
+    grep -qsF "$1" "$rc" || { mkdir -p "$(dirname "$rc")" && printf '\n# llmy\n%s\n' "$baris" >> "$rc"; } 2> /dev/null || {
+        echo "Tidak bisa menulis $rc. Tambahkan ke PATH: $sekarang"
+        return 0
+    }
+    echo "PATH diatur di $rc (berlaku di terminal baru)."
+    echo "Terminal ini: $sekarang"
 }
 
 # Ya/tidak dari terminal (stdin berisi skrip saat `curl | sh`); bawaan ya. Tanpa terminal: tidak.

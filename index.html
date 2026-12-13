@@ -264,6 +264,7 @@ llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.5-flash</code></pre><button
             <tr><td><code>/clear</code></td><td>Mulai percakapan baru</td></tr>
             <tr><td><code>/copy</code></td><td>Salin jawaban terakhir sebagai Markdown asli (terminal yang mendukung OSC 52). Di layar, tabel digambar bergaris dengan perataan kolom (sel dibungkus bila terminal sempit), blok kode diberi label bahasa, daftar dan kutipan dirapikan</td></tr>
             <tr><td><code>/searxng</code></td><td>Pasang pencarian web SearXNG sekarang, tanpa menu; dipakai mulai llmy dibuka lagi (<code>llmy -c</code> melanjutkan percakapan)</td></tr>
+            <tr><td><code>/skill [nama|hapus nama]</code></td><td>Menu katalog <a href="https://ll.my.id/skill/">ll.my.id/skill</a>, atau langsung pasang/hapus skill di proyek ini; berlaku di pesan berikutnya. Lihat <a href="#skill">Skill</a></td></tr>
             <tr><td><code>/update</code></td><td>Periksa dan pasang versi terbaru llmy; berlaku saat llmy dibuka lagi (<code>llmy -c</code> melanjutkan percakapan)</td></tr>
             <tr><td><code>/lapor [catatan]</code></td><td>Laporan bug giliran terakhir, siap kirim ke <a href="https://t.me/buglaporbot">@buglaporbot</a>: klik tautannya, Telegram terbuka dengan isi laporan, Anda yang menekan kirim. Lihat <a href="#lapor">Melaporkan masalah</a></td></tr>
             <tr><td><code>/exit</code></td><td>Keluar</td></tr>
@@ -490,7 +491,18 @@ llmy --allow web -p "cari berita terbaru tentang Rust 2026"</code></pre><button 
       <p>Tulis aturan proyek di <code>AGENTS.md</code> (atau <code>CLAUDE.md</code> bila tidak ada). llmy membaca file itu dari akar git sampai folder kerja, ditambah instruksi pribadi di <code>~/.config/llmy/AGENTS.md</code>. Totalnya dibatasi sekitar 8.000 byte; yang terdekat dengan folder kerja didahulukan.</p>
 
       <h3 id="skill">Skill</h3>
-      <p>llmy membaca <a href="https://agentskills.io/specification">Agent Skills</a>: folder <code>&lt;nama&gt;/SKILL.md</code> di <code>.agents/skills</code> atau <code>.claude/skills</code> di akar proyek, lalu di folder yang sama di home (skill proyek didahulukan bila namanya sama). Model hanya melihat nama dan deskripsi setiap skill; isinya dibaca lewat tool <code>skill</code> saat permintaan cocok, dan berkas lain di folder skill (rujukan, templat) lewat tool yang sama tanpa izin, karena Anda sendiri yang memasangnya. Skrip skill dijalankan lewat <code>bash</code> seperti perintah lain, jadi tetap ditanya. Skill proyek yang berupa symlink ke luar proyek diabaikan. <code>LLMY_SKILLS=off</code> mematikannya. Kumpulan skill dari proyek ini ada di <a href="https://ll.my.id/skill/">ll.my.id/skill</a>, misalnya <code>curl -fsSL https://ll.my.id/skill/pasang.sh | SKILL_DIR=.agents/skills sh -s python-uv</code>. Belum diukur dengan model asli: model kecil bisa tidak memanggil skill walau cocok.</p>
+      <p>llmy membaca <a href="https://agentskills.io/specification">Agent Skills</a>: folder <code>&lt;nama&gt;/SKILL.md</code> di <code>.agents/skills</code> atau <code>.claude/skills</code> di akar proyek, lalu di folder yang sama di home (skill proyek didahulukan bila namanya sama). Model hanya melihat nama dan deskripsi setiap skill; isinya dibaca lewat tool <code>skill</code> saat permintaan cocok, dan berkas lain di folder skill (rujukan, templat) lewat tool yang sama tanpa izin, karena Anda sendiri yang memasangnya. Skrip skill dijalankan lewat <code>bash</code> seperti perintah lain, jadi tetap ditanya. Skill proyek yang berupa symlink ke luar proyek diabaikan. <code>LLMY_SKILLS=off</code> mematikannya. Belum diukur dengan model asli: model kecil bisa tidak memanggil skill walau cocok.</p>
+      <p>Skill dari <a href="https://ll.my.id/skill/">ll.my.id/skill</a> dipasang llmy sendiri:</p>
+      <div class="perintah"><pre><code>llmy skill daftar
+llmy skill cari doi
+llmy skill pasang manuscript-journal
+llmy skill hapus manuscript-journal</code></pre><button type="button" class="secondary salin">Salin</button></div>
+      <ul>
+        <li>Skill dipasang ke <code>.agents/skills</code> di akar proyek; <code>-g</code> memasangnya ke <code>~/.agents/skills</code> untuk semua proyek. Setiap berkas dicek sha256-nya terhadap katalog.</li>
+        <li>Skill dari <a href="https://ll.my.id/instruction/">instruction</a> (<code>manuscript-*</code>, <code>book-*</code>, <code>agentic-*</code>) ikut memasang instruksi intinya: ke <code>AGENTS.md</code> bila proyek belum punya <code>AGENTS.md</code>/<code>CLAUDE.md</code> dan isinya muat di batas 8.000 byte, selain itu sebagai skill. <code>AGENTS.md</code> yang sudah ada tidak diubah; <code>--tanpa-agents</code> melewatinya.</li>
+        <li>Di chat: <code>/skill</code> membuka menu katalog, <code>/skill &lt;nama&gt;</code> memasang, <code>/skill hapus &lt;nama&gt;</code> menghapus. Skill langsung berlaku di pesan berikutnya.</li>
+        <li>Bila permintaan Anda cocok dengan skill yang belum terpasang (nama skill disebut, atau kata kuncinya), llmy menawarkannya sekali per sesi. Yang memilih adalah kode, dari kata kunci deskripsi skill, bukan model. <code>LLMY_SKILL_OFFER=off</code> atau "Jangan tanya lagi" mematikannya.</li>
+      </ul>
 
       <h3 id="memori">Memori</h3>
       <p>Memori llmy adalah daftar fakta di bagian <code>## Memory</code> pada <code>AGENTS.md</code>. Tidak ada database, embedding, atau proses latar, dan model tidak dipanggil khusus untuk mengurusnya. Anda bisa membaca, mengedit, atau menghapusnya seperti file biasa.</p>

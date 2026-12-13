@@ -26,6 +26,7 @@
       <li><a href="#instalasi">Instalasi</a></li>
       <li><a href="#manual">Manual</a></li>
       <li><a href="#api-teks">API teks</a></li>
+      <li><a href="#skill">Skill</a></li>
       <li><a href="#memori">Memori</a></li>
       <li><a href="#tanya">Tanya jawab</a></li>
       <li><a href="https://github.com/llm-y/agent">GitHub</a></li>
@@ -487,6 +488,9 @@ llmy --allow web -p "cari berita terbaru tentang Rust 2026"</code></pre><button 
 
       <h3 id="agents">Instruksi proyek</h3>
       <p>Tulis aturan proyek di <code>AGENTS.md</code> (atau <code>CLAUDE.md</code> bila tidak ada). llmy membaca file itu dari akar git sampai folder kerja, ditambah instruksi pribadi di <code>~/.config/llmy/AGENTS.md</code>. Totalnya dibatasi sekitar 8.000 byte; yang terdekat dengan folder kerja didahulukan.</p>
+
+      <h3 id="skill">Skill</h3>
+      <p>llmy membaca <a href="https://agentskills.io/specification">Agent Skills</a>: folder <code>&lt;nama&gt;/SKILL.md</code> di <code>.agents/skills</code> atau <code>.claude/skills</code> di akar proyek, lalu di folder yang sama di home (skill proyek didahulukan bila namanya sama). Model hanya melihat nama dan deskripsi setiap skill; isinya dibaca lewat tool <code>skill</code> saat permintaan cocok, dan berkas lain di folder skill (rujukan, templat) lewat tool yang sama tanpa izin, karena Anda sendiri yang memasangnya. Skrip skill dijalankan lewat <code>bash</code> seperti perintah lain, jadi tetap ditanya. Skill proyek yang berupa symlink ke luar proyek diabaikan. <code>LLMY_SKILLS=off</code> mematikannya. Kumpulan skill dari proyek ini ada di <a href="https://ll.my.id/skill/">ll.my.id/skill</a>, misalnya <code>curl -fsSL https://ll.my.id/skill/pasang.sh | SKILL_DIR=.agents/skills sh -s python-uv</code>. Belum diukur dengan model asli: model kecil bisa tidak memanggil skill walau cocok.</p>
 
       <h3 id="memori">Memori</h3>
       <p>Memori llmy adalah daftar fakta di bagian <code>## Memory</code> pada <code>AGENTS.md</code>. Tidak ada database, embedding, atau proses latar, dan model tidak dipanggil khusus untuk mengurusnya. Anda bisa membaca, mengedit, atau menghapusnya seperti file biasa.</p>

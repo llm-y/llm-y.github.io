@@ -17,10 +17,46 @@
     $dir = Join-Path $env:LOCALAPPDATA 'Programs\llmy'
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
     New-Item -ItemType Directory $tmp | Out-Null
+    # Unduhan gagal: sebut alamat yang tidak tersambung dan jalan keluarnya, bukan hanya galat merah PowerShell
+    # (laporan pengguna 2026-12-14: "Unable to connect to the remote server"; ll.my.id terbuka, unduhan dari GitHub tidak).
+    $ambil = {
+        param($name)
+        try {
+            Invoke-WebRequest -UseBasicParsing "$url/$name" -OutFile "$tmp\$name"
+            return $true
+        } catch {
+            Write-Host "Gagal mengunduh $url/$name" -ForegroundColor Red
+            Write-Host "  $($_.Exception.Message)"
+            if ($_.Exception.Response) {
+                $v = if ($env:LLMY_VERSION) { " Periksa LLMY_VERSION=$($env:LLMY_VERSION)." } else { '' }
+                Write-Host "  Server GitHub menjawab, tetapi berkas itu tidak ada.$v"
+                return $false
+            }
+            # Unduhan rilis: github.com, lalu dialihkan ke release-assets.githubusercontent.com.
+            foreach ($h in 'github.com', 'release-assets.githubusercontent.com') {
+                $k = 'tersambung'
+                try {
+                    $ip = [Net.Dns]::GetHostAddresses($h) | Select-Object -First 1
+                    $c = New-Object Net.Sockets.TcpClient
+                    try { if (-not $c.ConnectAsync($ip, 443).Wait(8000)) { $k = "tidak tersambung ($ip)" } }
+                    catch { $k = "tidak tersambung ($ip)" } finally { $c.Dispose() }
+                } catch { $k = 'nama tidak ditemukan (DNS)' }
+                Write-Host "  $($h): $k"
+            }
+            $px = [Net.WebRequest]::GetSystemWebProxy().GetProxy([Uri]'https://github.com')
+            if ($px.Host -ne 'github.com') { Write-Host "  proxy sistem: $px" }
+            Write-Host '  Jaringan ini kemungkinan memblokir GitHub (DNS ISP, firewall kampus/kantor, atau proxy).'
+            Write-Host '  - Coba jaringan lain (hotspot HP) atau DNS 1.1.1.1 / 8.8.8.8, lalu ulangi:'
+            Write-Host '      irm https://ll.my.id/install.ps1 | iex'
+            Write-Host "  - Atau unduh $file lewat browser dari https://github.com/llm-y/agent/releases/latest,"
+            Write-Host "    salin llmy.exe dari dalamnya ke $dir, lalu tambahkan folder itu ke PATH pengguna."
+            return $false
+        }
+    }
     try {
         Write-Host "Mengunduh $file"
-        Invoke-WebRequest -UseBasicParsing "$url/$file" -OutFile "$tmp\$file"
-        Invoke-WebRequest -UseBasicParsing "$url/SHA256SUMS" -OutFile "$tmp\SHA256SUMS"
+        # Tanpa exit: lewat `irm | iex`, exit menutup jendela PowerShell pengguna.
+        if (-not (& $ambil $file) -or -not (& $ambil 'SHA256SUMS')) { return }
         $line = Get-Content "$tmp\SHA256SUMS" | Where-Object { $_.EndsWith(" $file") }
         if (-not $line) { throw "checksum untuk $file tidak ada" }
         $want = ($line -split '\s+')[0]

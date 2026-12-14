@@ -41,14 +41,19 @@ main() {
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
     echo "Mengunduh $file"
-    if ! coba_unduh "$url/$file" "$tmp/$file" 2> /dev/null; then
-        [ "$os" = unknown-linux-gnu ] || gagal "tidak bisa mengunduh $url/$file"
-        # Rilis lama belum punya versi glibc.
+    rc=0
+    coba_unduh "$url/$file" "$tmp/$file" 2> "$tmp/galat" || rc=$?
+    # Rilis lama belum punya versi glibc (server menjawab 404; jaringan putus bukan alasan pindah ke musl).
+    if [ "$rc" != 0 ] && [ "$os" = unknown-linux-gnu ] && galat_http "$rc"; then
         file=llmy-$arch-unknown-linux-musl.tar.gz
         echo "Mengunduh $file"
-        unduh "$url/$file" "$tmp/$file"
+        rc=0
+        coba_unduh "$url/$file" "$tmp/$file" 2> "$tmp/galat" || rc=$?
     fi
-    unduh "$url/SHA256SUMS" "$tmp/SHA256SUMS"
+    [ "$rc" = 0 ] || gagal_unduh "$url/$file" "$rc"
+    rc=0
+    coba_unduh "$url/SHA256SUMS" "$tmp/SHA256SUMS" 2> "$tmp/galat" || rc=$?
+    [ "$rc" = 0 ] || gagal_unduh "$url/SHA256SUMS" "$rc"
     (
         cd "$tmp"
         grep " $file\$" SHA256SUMS > cek || gagal "checksum untuk $file tidak ada"
@@ -168,8 +173,41 @@ coba_unduh() {
     fi
 }
 
-unduh() {
-    coba_unduh "$1" "$2" || gagal "tidak bisa mengunduh $1"
+# Kode keluar curl/wget yang berarti server menjawab dengan galat HTTP (berkas tidak ada), bukan jaringan putus.
+galat_http() {
+    if command -v curl > /dev/null; then [ "$1" = 22 ]; else [ "$1" = 8 ]; fi
+}
+
+# Unduhan gagal: sebut alamat yang tidak tersambung dan jalan keluarnya (laporan pengguna 2026-12-14, Windows:
+# "Unable to connect to the remote server"; ll.my.id terbuka, unduhan dari GitHub tidak).
+gagal_unduh() {
+    echo "install.sh: gagal mengunduh $1" >&2
+    [ ! -s "$tmp/galat" ] || sed 's/^/  /' "$tmp/galat" >&2
+    if galat_http "$2"; then
+        echo "  Server GitHub menjawab, tetapi berkas itu tidak ada.${LLMY_VERSION:+ Periksa LLMY_VERSION=$LLMY_VERSION.}" >&2
+        exit 1
+    fi
+    # Unduhan rilis: github.com, lalu dialihkan ke release-assets.githubusercontent.com.
+    for h in github.com release-assets.githubusercontent.com; do
+        r=0
+        if command -v curl > /dev/null; then
+            curl -s -o /dev/null --connect-timeout 8 -m 15 "https://$h" 2> /dev/null || r=$?
+            case $r in 0 | 22) k=tersambung ;; 6) k="nama tidak ditemukan (DNS)" ;; *) k="tidak tersambung (curl $r)" ;; esac
+        else
+            wget -q --spider -T 8 -t 1 "https://$h" 2> /dev/null || r=$?
+            case $r in 0 | 8) k=tersambung ;; *) k="tidak tersambung (wget $r)" ;; esac
+        fi
+        echo "  $h: $k" >&2
+    done
+    px=${https_proxy:-${HTTPS_PROXY:-}}
+    [ -z "$px" ] || echo "  proxy: $px" >&2
+    f=$file
+    echo "  Jaringan ini kemungkinan memblokir GitHub (DNS ISP, firewall kampus/kantor, atau proxy)." >&2
+    echo "  - Coba jaringan lain (hotspot HP) atau DNS 1.1.1.1 / 8.8.8.8, lalu ulangi:" >&2
+    echo "      curl -fsSL https://ll.my.id/install.sh | sh" >&2
+    echo "  - Atau unduh $f lewat browser dari https://github.com/llm-y/agent/releases/latest, lalu:" >&2
+    echo "      tar -xzf $f && mkdir -p $dir && mv llmy $dir/" >&2
+    exit 1
 }
 
 gagal() {

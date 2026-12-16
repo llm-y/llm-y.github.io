@@ -473,12 +473,8 @@ llmy --allow web -p "cari berita terbaru tentang Rust 2026"</code></pre><button 
 
       <h3 id="chrome">Ekstensi Chrome: llmy di browser Anda</h3>
       <p>Ekstensi llmy membuat model bisa membuka halaman, membacanya sebagai teks, mengisi formulir, mengeklik, menggulir, dan mengambil tangkapan layar di Chrome Anda sendiri, dengan sesi login Anda. Ekstensinya hanya "tangan": model, izin, dan gerbang tetap di llmy, dan ekstensi tidak menyimpan kunci API. Ia hanya menyentuh tab di grup tab <strong>llmy</strong> (yang dibuka llmy, atau yang Anda serahkan lewat tombol di popup ekstensi); tab lain tidak dibaca.</p>
-      <ol>
-        <li>Unduh ekstensi: <a href="https://github.com/llm-y/extensions">github.com/llm-y/extensions</a> (Code → Download ZIP, lalu ekstrak, atau <code>git clone</code>).</li>
-        <li>Buka <code>chrome://extensions</code>, nyalakan <strong>Developer mode</strong>, pilih <strong>Load unpacked</strong>, lalu folder hasil ekstrak.</li>
-        <li>Daftarkan llmy ke browser, lalu buka ulang Chrome:</li>
-      </ol>
       <div class="perintah"><pre><code>llmy chrome install</code></pre><button type="button" class="secondary salin">Salin</button></div>
+      <p>Perintah itu mendaftarkan llmy ke Chrome, Chromium, Brave, dan Edge, mengunduh rilis terbaru ekstensi (checksum diperiksa), lalu menampilkan foldernya. Sekali saja: buka <code>chrome://extensions</code>, nyalakan <strong>Developer mode</strong>, pilih <strong>Load unpacked</strong>, pilih folder tadi, lalu buka ulang Chrome. Unduhan manual dan cara lain ada di <a href="/extensions/">ll.my.id/extensions</a>. Pasang sekali klik baru bisa setelah ekstensi terbit di Chrome Web Store.</p>
       <p>Sesudah itu tool <code>browser</code> tersedia untuk model; setiap langkah ditanya (pilih "selalu" untuk sesi itu, atau <code>--allow browser</code>). Cek sambungan dengan <code>llmy chrome status</code>; <code>llmy chrome remove</code> membatalkan pendaftaran. Sakelar di popup ekstensi mematikan kendali llmy kapan saja. Isi kolom kata sandi dan nomor kartu tidak pernah dikirim ke model, dan model tidak bisa mengetik ke kolom kata sandi. Isi halaman bisa memuat instruksi palsu untuk model; llmy menandainya sebagai data halaman, tetapi tetap baca permintaan izinnya. URL selain http/https (<code>chrome://</code>, <code>file://</code>) dan toko ekstensi ditolak. Didukung Chrome, Chromium, Brave, dan Edge (dicoba di Chrome for Testing 150 di Linux; belum dicoba di macOS dan Windows).</p>
 
       <h3 id="telegram">Bot Telegram: laporan, izin, dan kirim file dua arah</h3>

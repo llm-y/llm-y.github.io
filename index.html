@@ -122,7 +122,7 @@ llmy</code></pre><button type="button" class="secondary salin">Salin</button></d
             <tr><td><code>llmy --allow edit -p "perbaiki typo di README.md"</code></td><td>Sekali jalan dengan izin edit</td></tr>
             <tr><td><code>llmy --auto</code></td><td>Mode auto: semua disetujui tanpa tanya, kecuali path yang dijaga</td></tr>
             <tr><td><code>llmy -c</code></td><td>Melanjutkan sesi terakhir di folder ini</td></tr>
-            <tr><td><code>llmy stats</code></td><td>Ringkasan metrik lokal per giliran (langkah, tool gagal, pemeriksaan dan uji gagal) per model. Hanya angka, tanpa isi percakapan; <code>LLMY_METRICS=off</code> mematikan</td></tr>
+            <tr><td><code>llmy stats</code></td><td>Ringkasan metrik lokal per giliran (langkah, tool gagal, pemeriksaan dan uji gagal) per model. Hanya angka, tanpa isi percakapan (termasuk token masuk, keluar, dan cache terpisah); <code>LLMY_METRICS=off</code> mematikan. <code>LLMY_METRICS_LIVE=&lt;berkas&gt;</code> menulis angka giliran yang sedang berjalan ke berkas itu sesudah setiap panggilan model, untuk skrip yang bisa menghentikan llmy di tengah jalan</td></tr>
             <tr><td><code>llmy setup</code></td><td>Menu untuk memasang provider gratis, server sendiri (Ollama atau API kompatibel OpenAI di alamat mana pun), kunci tool internet, dan bot Telegram; lihat <a href="#gratis">Provider gratis</a>. Di dalam sesi: <code>/setup</code></td></tr>
             <tr><td><code>llmy searxng install</code></td><td>Pasang SearXNG lokal untuk pencarian web tanpa kunci (uv, Python, SearXNG; tanpa admin); juga <code>status</code>, <code>start</code>, <code>stop</code>, <code>remove</code>. Lihat <a href="#searxng">SearXNG</a></td></tr>
           </tbody>

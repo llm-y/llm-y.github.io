@@ -9,7 +9,11 @@
 # LLMY_LOKAL_LLMY=yes|no            pasang llmy bila belum ada (bawaan: tanya)
 # LLMY_LOKAL_DEFAULT=no             jangan jadikan profil "lokal" bawaan llmy
 # LLMY_LOKAL_START=yes|no           jalankan server sesudah dipasang (bawaan: tanya)
-# Model GGUF lain: LLMY_LOKAL_GGUF=<url> LLMY_LOKAL_SHA256=<sha256> [LLMY_LOKAL_CTX=32768]
+# Model GGUF lain: LLMY_LOKAL_GGUF=<url> LLMY_LOKAL_SHA256=<sha256> [LLMY_LOKAL_CTX=32768] [LLMY_LOKAL_TEMPLATE=<berkas.jinja>]
+#   LLMY_LOKAL_TEMPLATE: template chat yang sudah Anda tinjau, dipakai menggantikan template di dalam GGUF (--chat-template-file).
+#   Template di dalam GGUF dari pihak ketiga bisa disisipi instruksi tersembunyi; periksa dulu (panduan: Keamanan Berkas Model).
+# Template chat tiga model bawaan diperiksa 2026-12-22: 9B dan 35B identik dengan template resmi Qwen, 27B = resmi + perbaikan
+# teknis Unsloth (tanpa URL/instruksi). Berkas dipatok sha256, jadi template yang terunduh sama dengan yang diperiksa.
 set -eu
 
 gagal() { printf 'lokal: %s\n' "$*" >&2; exit 1; }
@@ -93,6 +97,8 @@ main() {
             || gagal "tidak bisa membaca versi llama.cpp dari github.com"
     fi
     case $tag in b[0-9]*) ;; *) gagal "versi llama.cpp tidak dikenal: $tag" ;; esac
+    # Build di bawah b8146 punya celah parser GGUF (CVE-2026-27940, heap overflow dari berkas model yang dirusak).
+    [ "${tag#b}" -ge 8146 ] 2> /dev/null || gagal "llama.cpp $tag terlalu lama (di bawah b8146 ada celah keamanan parser GGUF); pakai rilis terbaru"
     info "llama.cpp $tag ($build)"
 
     # Checksum resmi GitHub (digest per aset). Halaman aset rilis dulu: API tanpa token dibatasi 60 permintaan/jam per IP dan
@@ -132,6 +138,16 @@ main() {
     if [ -n "${LLMY_LOKAL_GGUF:-}" ]; then
         url=$LLMY_LOKAL_GGUF want=${LLMY_LOKAL_SHA256:?LLMY_LOKAL_GGUF butuh LLMY_LOKAL_SHA256}
         file=$(basename "${url%%\?*}") ctx=${LLMY_LOKAL_CTX:-32768} extra=
+        if [ -n "${LLMY_LOKAL_TEMPLATE:-}" ]; then
+            [ -f "$LLMY_LOKAL_TEMPLATE" ] || gagal "LLMY_LOKAL_TEMPLATE tidak ditemukan: $LLMY_LOKAL_TEMPLATE"
+            mkdir -p "$dir/model"
+            cp "$LLMY_LOKAL_TEMPLATE" "$dir/model/$file.jinja"
+            extra="--chat-template-file \$DIR/model/$file.jinja"
+            info "Template chat: dari $LLMY_LOKAL_TEMPLATE (menggantikan template di dalam GGUF)"
+        else
+            info "Peringatan: template chat di dalam model ini belum diperiksa. Template GGUF pihak ketiga bisa disisipi"
+            info "  instruksi tersembunyi. Tinjau dulu, lalu pasang ulang dengan LLMY_LOKAL_TEMPLATE=<berkas.jinja>."
+        fi
     else
         # Rekomendasi otomatis menurut VRAM total: 35B butuh ~2x 16 GB, 27B muat 16 GB, 9B untuk kartu kecil.
         if   [ "$vramtot" -ge 30000 ]; then rek=35b

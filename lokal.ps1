@@ -9,6 +9,10 @@
 # $env:LLMY_LOKAL_DEFAULT = 'no'                jangan jadikan profil "lokal" bawaan llmy
 # $env:LLMY_LOKAL_START = 'yes'|'no'            jalankan server sesudah dipasang (bawaan: tanya)
 # Model GGUF lain: $env:LLMY_LOKAL_GGUF = <url>; $env:LLMY_LOKAL_SHA256 = <sha256>; $env:LLMY_LOKAL_CTX = 32768
+#   $env:LLMY_LOKAL_TEMPLATE = <berkas.jinja>: template chat yang sudah Anda tinjau, menggantikan template di dalam GGUF
+#   (--chat-template-file). Template GGUF pihak ketiga bisa disisipi instruksi tersembunyi (panduan: Keamanan Berkas Model).
+# Template chat tiga model bawaan diperiksa 2026-12-22: 9B dan 35B identik dengan template resmi Qwen, 27B = resmi + perbaikan
+# teknis Unsloth (tanpa URL/instruksi). Berkas dipatok sha256, jadi template yang terunduh sama dengan yang diperiksa.
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
@@ -84,6 +88,8 @@
             $tag = "$c".Trim()
         }
         if ($tag -notmatch '^b\d+$') { throw "versi llama.cpp tidak dikenal: $tag" }
+        # Build di bawah b8146 punya celah parser GGUF (CVE-2026-27940, heap overflow dari berkas model yang dirusak).
+        if ([int]$tag.Substring(1) -lt 8146) { throw "llama.cpp $tag terlalu lama (di bawah b8146 ada celah keamanan parser GGUF); pakai rilis terbaru" }
         Write-Host "llama.cpp $tag ($build)"
         # Checksum resmi GitHub (digest per aset). Halaman aset rilis dulu: API tanpa token dibatasi 60 permintaan/jam per IP dan
         # habis di jaringan bersama (kampus, kantor, runner CI). API hanya cadangan bila halaman berubah bentuk.
@@ -129,10 +135,18 @@
 
         # Model. Commit Hugging Face dipatok: berkas dan checksum tidak berubah diam-diam.
         $extra = ''
+        $tmpl = $false
         if ($env:LLMY_LOKAL_GGUF) {
             if (-not $env:LLMY_LOKAL_SHA256) { throw 'LLMY_LOKAL_GGUF butuh LLMY_LOKAL_SHA256' }
             $murl = $env:LLMY_LOKAL_GGUF; $want = $env:LLMY_LOKAL_SHA256.ToLower()
             $ctx = if ($env:LLMY_LOKAL_CTX) { $env:LLMY_LOKAL_CTX } else { '32768' }
+            if ($env:LLMY_LOKAL_TEMPLATE) {
+                if (-not (Test-Path -LiteralPath $env:LLMY_LOKAL_TEMPLATE)) { throw "LLMY_LOKAL_TEMPLATE tidak ditemukan: $env:LLMY_LOKAL_TEMPLATE" }
+                $tmpl = $true
+            } else {
+                Write-Host 'Peringatan: template chat di dalam model ini belum diperiksa. Template GGUF pihak ketiga bisa disisipi'
+                Write-Host '  instruksi tersembunyi. Tinjau dulu, lalu pasang ulang dengan LLMY_LOKAL_TEMPLATE=<berkas.jinja>.'
+            }
         } else {
             $pilih = $env:LLMY_LOKAL_MODEL
             $rek = if ($vramtot -ge 30000) { '35b' } elseif ($vramtot -ge 15000) { '27b' } else { '9b' }
@@ -173,6 +187,13 @@
         $file = Split-Path -Leaf ($murl -replace '\?.*$', '')
         Write-Host "Model: $file"
         & $unduh $murl "$dir\model\$file" $want
+        # Template yang ditinjau: satu argumen utuh (path bisa berspasi), tidak lewat $extra yang dipecah per spasi.
+        $tmplArg = ''
+        if ($tmpl) {
+            Copy-Item -LiteralPath $env:LLMY_LOKAL_TEMPLATE "$dir\model\$file.jinja" -Force
+            $tmplArg = " + @('--chat-template-file', `"`$Dir\model\$file.jinja`")"
+            Write-Host "Template chat: dari $env:LLMY_LOKAL_TEMPLATE (menggantikan template di dalam GGUF)"
+        }
 
         # Peluncur: qwen-lokal start|stop|status|log|jalan. Server hanya di 127.0.0.1.
         $dirq = $dir -replace "'", "''"
@@ -183,7 +204,7 @@ param([string]`$cmd = 'status', [int]`$n = 40)
 `$Port = $port
 `$Ctx = $ctx
 `$Server = Join-Path (Get-Content "`$Dir\llama.cpp\aktif.txt" | Select-Object -First 1) 'llama-server.exe'
-`$SrvArgs = @('-m', "`$Dir\model\$file", '--alias', 'qwen-abliterated', '--host', '127.0.0.1', '--port', "`$Port", '-c', "`$Ctx", '-fa', 'on') + @('$($extra -split ' ' -join "','")' | Where-Object { `$_ })
+`$SrvArgs = @('-m', "`$Dir\model\$file", '--alias', 'qwen-abliterated', '--host', '127.0.0.1', '--port', "`$Port", '-c', "`$Ctx", '-fa', 'on') + @('$($extra -split ' ' -join "','")' | Where-Object { `$_ })$tmplArg
 # Start-Process (PowerShell 5.1) tidak memberi kutip: path berspasi (nama pengguna) dikutip sendiri.
 `$ArgLine = (`$SrvArgs | ForEach-Object { if (`$_ -match '\s') { '"' + `$_ + '"' } else { `$_ } }) -join ' '
 `$PidFile = "`$Dir\server.pid"

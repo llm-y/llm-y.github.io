@@ -1,7 +1,7 @@
 #!/bin/sh
 # Model lokal untuk llmy: llama.cpp + Qwen abliterated di GPU NVIDIA (mis. RTX 5060 Ti 16 GB). Tanpa API: percakapan tidak keluar komputer.
 #   curl -fsSL https://ll.my.id/lokal.sh | sh
-# LLMY_LOKAL_MODEL=9b|27b          model (bawaan: tanya; tanpa terminal 9b)
+# LLMY_LOKAL_MODEL=9b|27b|35b       model (bawaan: tanya; tanpa terminal pilih otomatis menurut VRAM)
 # LLMY_LOKAL_BUILD=cuda|vulkan|cpu  build llama.cpp (bawaan: cuda bila driver NVIDIA mendukung CUDA 12.8, selain itu vulkan)
 # LLMY_LOKAL_TAG=b13368             versi llama.cpp (bawaan: rilis stabil terbaru)
 # LLMY_LOKAL_DIR=~/.local/share/llmy-lokal   folder llama.cpp, model, log
@@ -55,13 +55,17 @@ main() {
     mkdir -p "$dir/unduh" "$dir/model" "$bin"
 
     # GPU: nama, VRAM (MiB), versi CUDA tertinggi yang didukung driver.
-    gpu= vram=0 cuda=0
+    # vram = kartu terbesar (satu model jalan di satu kartu); vramtot = jumlah semua kartu (multi-GPU llama.cpp dibagi otomatis).
+    gpu= vram=0 vramtot=0 gpus=0 cuda=0
     if command -v nvidia-smi > /dev/null 2>&1; then
         gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader 2> /dev/null | head -n1 || true)
-        vram=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2> /dev/null | head -n1 | tr -dc 0-9 || true)
+        vlist=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2> /dev/null | tr -cd '0-9\n' || true)
+        gpus=$(printf '%s\n' "$vlist" | grep -c '[0-9]' || true)
+        vram=$(printf '%s\n' "$vlist" | sort -n | tail -n1 | tr -dc 0-9 || true)
+        vramtot=$(printf '%s\n' "$vlist" | awk '{ s += $1 } END { print s + 0 }')
         cuda=$(nvidia-smi 2> /dev/null | sed -n 's/.*CUDA Version: *\([0-9.]*\).*/\1/p' | head -n1)
-        vram=${vram:-0} cuda=${cuda:-0}
-        info "GPU: ${gpu:-tidak terbaca}, VRAM ${vram} MiB, driver mendukung CUDA ${cuda}"
+        vram=${vram:-0} vramtot=${vramtot:-0} gpus=${gpus:-0} cuda=${cuda:-0}
+        info "GPU: ${gpu:-tidak terbaca} (x${gpus}), VRAM total ${vramtot} MiB, driver mendukung CUDA ${cuda}"
     else
         info "nvidia-smi tidak ada: driver NVIDIA belum terpasang (atau bukan GPU NVIDIA)."
     fi
@@ -129,14 +133,21 @@ main() {
         url=$LLMY_LOKAL_GGUF want=${LLMY_LOKAL_SHA256:?LLMY_LOKAL_GGUF butuh LLMY_LOKAL_SHA256}
         file=$(basename "${url%%\?*}") ctx=${LLMY_LOKAL_CTX:-32768} extra=
     else
+        # Rekomendasi otomatis menurut VRAM total: 35B butuh ~2x 16 GB, 27B muat 16 GB, 9B untuk kartu kecil.
+        if   [ "$vramtot" -ge 30000 ]; then rek=35b
+        elif [ "$vramtot" -ge 15000 ]; then rek=27b
+        else rek=9b; fi
         if [ -z "$pilih" ]; then
             info ""
-            info "Pilih model (keduanya Qwen abliterated, Apache-2.0):"
-            info "  1) Qwen3.5 9B  Q6_K       7,4 GB  cepat, context 64K, VRAM >= 10 GB  [bawaan]"
-            info "  2) Qwen3.8 27B UD-Q3_K_XL 13,3 GB lebih pintar, lebih lambat, context 32K, VRAM 16 GB"
-            j=$(tanya "Pilihan [1/2]:")
-            case $j in 2) pilih=27b ;; *) pilih=9b ;; esac
+            info "Pilih model Qwen abliterated (VRAM total terdeteksi: ${vramtot} MiB, ${gpus} GPU):"
+            info "  1) Qwen3.5 9B    Q6_K       7,4 GB  cepat, context 64K, VRAM >= 10 GB"
+            info "  2) Qwen3.8 27B   UD-Q3_K_XL 13,3 GB lebih pintar, context 32K, VRAM >= 16 GB (1x 5060 Ti)"
+            info "  3) Qwen4-35B-A3B Q2_K      25,6 GB paling pintar, context 32K, VRAM >= 28 GB (2x 5060 Ti)"
+            info "  Rekomendasi untuk komputer ini: $rek"
+            j=$(tanya "Pilihan [1/2/3, Enter=$rek]:")
+            case $j in 1) pilih=9b ;; 2) pilih=27b ;; 3) pilih=35b ;; *) pilih=$rek ;; esac
         fi
+        [ -n "$pilih" ] || pilih=$rek
         case $pilih in
             9b)
                 url=https://huggingface.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF/resolve/419ca34f424adbd9276c09e0271cb6b718e8da1d/Huihui-Qwen3.5-9B-abliterated.Q6_K.gguf
@@ -147,7 +158,13 @@ main() {
                 want=c6e144d78595c4656946187c2cee42f9062b3b4fa9874bc1be3e9263396253da
                 ctx=${LLMY_LOKAL_CTX:-32768} extra="-ctk q8_0 -ctv q8_0"
                 [ "$vram" -ge 15000 ] || info "Peringatan: VRAM ${vram} MiB < 16 GB; sebagian model akan di RAM (lambat)." ;;
-            *) gagal "LLMY_LOKAL_MODEL harus 9b atau 27b" ;;
+            35b)
+                # Qwen4-35B-A3B abliterated (mradermacher, file tunggal). Q2_K 25,6 GB: muat 2x 16 GB; llama.cpp membagi antar-GPU otomatis.
+                url=https://huggingface.co/mradermacher/Qwen4-35B-A3B-abliterated-GGUF/resolve/44a5f2b18d57fc653e0791f32d20f55e65e94535/Qwen4-35B-A3B-abliterated.Q2_K.gguf
+                want=bd4828b7b1372a4cb542e50a27d331a933f736f583c3b00edf634c63cbd0d82a
+                ctx=${LLMY_LOKAL_CTX:-32768} extra="-ctk q8_0 -ctv q8_0"
+                [ "$vramtot" -ge 24000 ] || info "Peringatan: VRAM total ${vramtot} MiB < 24 GB; model 25,6 GB akan banyak di RAM (sangat lambat) atau gagal muat. Disarankan 2x 16 GB." ;;
+            *) gagal "LLMY_LOKAL_MODEL harus 9b, 27b, atau 35b" ;;
         esac
         file=$(basename "$url")
     fi

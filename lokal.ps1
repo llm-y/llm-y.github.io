@@ -1,6 +1,6 @@
 # Model lokal untuk llmy: llama.cpp + Qwen abliterated di GPU NVIDIA (mis. RTX 5060 Ti 16 GB). Tanpa API: percakapan tidak keluar komputer.
 #   irm https://ll.my.id/lokal.ps1 | iex
-# $env:LLMY_LOKAL_MODEL = '9b'|'27b'            model (bawaan: tanya)
+# $env:LLMY_LOKAL_MODEL = '9b'|'27b'|'35b'      model (bawaan: tanya; tanpa terminal pilih otomatis menurut VRAM)
 # $env:LLMY_LOKAL_BUILD = 'cuda'|'vulkan'|'cpu' build llama.cpp (bawaan: cuda bila driver mendukung, selain itu vulkan)
 # $env:LLMY_LOKAL_TAG = 'b13368'                versi llama.cpp (bawaan: rilis stabil terbaru)
 # $env:LLMY_LOKAL_DIR                           folder (bawaan: %LOCALAPPDATA%\llmy-lokal)
@@ -46,14 +46,17 @@
         foreach ($d in "$dir\unduh", "$dir\model", "$dir\llama.cpp", $bin) { New-Item -ItemType Directory -Force $d | Out-Null }
 
         # GPU: nama, VRAM (MiB), versi CUDA tertinggi yang didukung driver.
-        $gpu = ''; $vram = 0; $cuda = [version]'0.0'
+        # vram = kartu terbesar; vramtot = jumlah semua kartu (multi-GPU dibagi otomatis oleh llama.cpp).
+        $gpu = ''; $vram = 0; $vramtot = 0; $gpus = 0; $cuda = [version]'0.0'
         $smi = Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue
         if ($smi) {
             $gpu = (& $smi.Source --query-gpu=name --format=csv,noheader | Select-Object -First 1)
-            $vram = [int]((& $smi.Source --query-gpu=memory.total --format=csv,noheader,nounits | Select-Object -First 1) -replace '\D', '')
+            $mem = @(& $smi.Source --query-gpu=memory.total --format=csv,noheader,nounits) | ForEach-Object { [int]($_ -replace '\D', '') } | Where-Object { $_ -gt 0 }
+            $gpus = $mem.Count
+            if ($gpus) { $vram = ($mem | Measure-Object -Maximum).Maximum; $vramtot = ($mem | Measure-Object -Sum).Sum }
             $m = (& $smi.Source | Out-String) | Select-String 'CUDA Version:\s*([0-9.]+)'
             if ($m) { $cuda = [version]$m.Matches[0].Groups[1].Value }
-            Write-Host "GPU: $gpu, VRAM $vram MiB, driver mendukung CUDA $cuda"
+            Write-Host "GPU: $gpu (x$gpus), VRAM total $vramtot MiB, driver mendukung CUDA $cuda"
         } else {
             Write-Host 'nvidia-smi tidak ada: driver NVIDIA belum terpasang (atau bukan GPU NVIDIA).'
         }
@@ -132,13 +135,17 @@
             $ctx = if ($env:LLMY_LOKAL_CTX) { $env:LLMY_LOKAL_CTX } else { '32768' }
         } else {
             $pilih = $env:LLMY_LOKAL_MODEL
+            $rek = if ($vramtot -ge 30000) { '35b' } elseif ($vramtot -ge 15000) { '27b' } else { '9b' }
             if (-not $pilih) {
                 Write-Host ''
-                Write-Host 'Pilih model (keduanya Qwen abliterated, Apache-2.0):'
-                Write-Host '  1) Qwen3.5 9B  Q6_K       7,4 GB  cepat, context 64K, VRAM >= 10 GB  [bawaan]'
-                Write-Host '  2) Qwen3.8 27B UD-Q3_K_XL 13,3 GB lebih pintar, lebih lambat, context 32K, VRAM 16 GB'
-                $pilih = if ((& $tanya 'Pilihan [1/2]') -eq '2') { '27b' } else { '9b' }
+                Write-Host "Pilih model Qwen abliterated (VRAM total: $vramtot MiB, $gpus GPU):"
+                Write-Host '  1) Qwen3.5 9B    Q6_K       7,4 GB  cepat, context 64K, VRAM >= 10 GB'
+                Write-Host '  2) Qwen3.8 27B   UD-Q3_K_XL 13,3 GB lebih pintar, context 32K, VRAM >= 16 GB (1x 5060 Ti)'
+                Write-Host '  3) Qwen4-35B-A3B Q2_K      25,6 GB paling pintar, context 32K, VRAM >= 28 GB (2x 5060 Ti)'
+                Write-Host "  Rekomendasi untuk komputer ini: $rek"
+                $pilih = switch (& $tanya "Pilihan [1/2/3, Enter=$rek]") { '1' { '9b' } '2' { '27b' } '3' { '35b' } default { $rek } }
             }
+            if (-not $pilih) { $pilih = $rek }
             switch ($pilih) {
                 '9b' {
                     $murl = 'https://huggingface.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF/resolve/419ca34f424adbd9276c09e0271cb6b718e8da1d/Huihui-Qwen3.5-9B-abliterated.Q6_K.gguf'
@@ -152,7 +159,15 @@
                     $extra = '-ctk q8_0 -ctv q8_0'
                     if ($vram -lt 15000) { Write-Host "Peringatan: VRAM $vram MiB < 16 GB; sebagian model akan di RAM (lambat)." }
                 }
-                default { throw 'LLMY_LOKAL_MODEL harus 9b atau 27b' }
+                '35b' {
+                    # Qwen4-35B-A3B abliterated (mradermacher, file tunggal). Q2_K 25,6 GB: muat 2x 16 GB; llama.cpp membagi antar-GPU otomatis.
+                    $murl = 'https://huggingface.co/mradermacher/Qwen4-35B-A3B-abliterated-GGUF/resolve/44a5f2b18d57fc653e0791f32d20f55e65e94535/Qwen4-35B-A3B-abliterated.Q2_K.gguf'
+                    $want = 'bd4828b7b1372a4cb542e50a27d331a933f736f583c3b00edf634c63cbd0d82a'
+                    $ctx = if ($env:LLMY_LOKAL_CTX) { $env:LLMY_LOKAL_CTX } else { '32768' }
+                    $extra = '-ctk q8_0 -ctv q8_0'
+                    if ($vramtot -lt 24000) { Write-Host "Peringatan: VRAM total $vramtot MiB < 24 GB; model 25,6 GB akan banyak di RAM (sangat lambat) atau gagal muat. Disarankan 2x 16 GB." }
+                }
+                default { throw 'LLMY_LOKAL_MODEL harus 9b, 27b, atau 35b' }
             }
         }
         $file = Split-Path -Leaf ($murl -replace '\?.*$', '')

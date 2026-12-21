@@ -524,6 +524,46 @@ llmy --allow web -p "cari berita terbaru tentang Rust 2026"</code></pre><button 
       <p>Untuk pekerjaan berulang di aplikasi desktop, llmy bisa mengendalikan mouse dan keyboard serta melihat layar lewat <a href="https://github.com/n0z0/m0x">m0x</a> (Windows x86_64, Linux x86_64 dengan X11, macOS Apple Silicon). Pasang dengan <code>llmy m0x install</code> atau <code>/m0x</code> di chat; bila m0x belum ada dan permintaan Anda menyebut mouse, layar, screensaver, jiggle, atau m0x, llmy menawarkan pemasangannya lebih dulu (tanpa m0x model tidak punya tool <code>desktop</code>). llmy mengunduh rilis m0x terbaru dari GitHub Releases dan mencocokkan berkas <code>.sha256</code> rilis itu sebelum dipasang di folder state llmy (tanpa admin); jalankan lagi untuk memperbarui. Sesudah itu model mendapat tool <code>desktop</code> dengan aksi m0x versi terpasang; model membaca daftar aksinya lewat aksi <code>help</code> (bagian "Mode Agent" README versi itu). Tangkapan layar diperkecil ke lebar 1280 dan koordinat klik dari model diterjemahkan ke koordinat layar. <code>jiggle [detik]</code> (menggerakkan mouse agar komputer atau layar besar tidak masuk screensaver) berjalan di latar sampai waktunya habis, sampai <code>jiggle stop</code>, atau sampai llmy ditutup; untuk penjaga layar permanen jalankan m0x langsung. Setiap pemakaian ditanya, juga di mode auto, kecuali Anda menjalankan <code>--allow desktop</code> atau memilih "selalu" untuk sesi itu. Model tidak boleh mengetik sandi atau data pembayaran. Di Linux, tangkapan layar butuh ImageMagick (<code>import</code>). Belum diukur dengan model asli; model kecil bisa salah membaca koordinat.</p>
       <div class="perintah"><pre><code>llmy m0x install</code></pre><button type="button" class="secondary salin">Salin</button></div>
 
+      <h3 id="github">GitHub: token (PAT) untuk membuat, mengisi, mengubah, menyalin, meng-clone, dan menghapus repo</h3>
+      <p>llmy mengerjakan repo GitHub lewat <a href="https://cli.github.com">GitHub CLI</a> (<code>gh</code>) dan <code>git</code> yang dijalankan tool <code>bash</code>. Token dipegang <code>gh</code> (atau variabel <code>GH_TOKEN</code>), bukan oleh llmy, dan setiap perintah ditanya dulu sebelum dijalankan. Tool <code>github</code> bawaan llmy hanya membaca (mencari repo, membaca README, isu, rilis).</p>
+      <ol>
+        <li><strong>Pasang GitHub CLI.</strong> Windows: <code>winget install --id GitHub.cli</code>. macOS: <code>brew install gh</code>. Linux: ikuti <a href="https://github.com/cli/cli#installation">petunjuk resmi</a> sesuai distro. Cek dengan <code>gh --version</code>.</li>
+        <li><strong>Buat token</strong> di github.com, pilih salah satu:
+          <ul>
+            <li><strong>Classic</strong> (paling sederhana untuk <code>gh</code>): <a href="https://github.com/settings/tokens/new">github.com/settings/tokens/new</a>. Beri nama dan masa berlaku, centang <code>repo</code>, <code>workflow</code>, <code>delete_repo</code>, <code>read:org</code>, dan <code>gist</code>. Token ini berlaku untuk semua repo Anda.</li>
+            <li><strong>Fine-grained</strong> (lebih sempit, disarankan GitHub): <a href="https://github.com/settings/personal-access-tokens/new">github.com/settings/personal-access-tokens/new</a>. Pilih pemilik (akun atau organisasi), <em>Repository access</em>: <strong>All repositories</strong> (agar repo yang baru dibuat juga tercakup), lalu <em>Repository permissions</em> sesuai tabel di bawah. Organisasi bisa mewajibkan persetujuan admin untuk token ini.</li>
+          </ul>
+          Salin token saat ditampilkan; GitHub tidak menampilkannya lagi.
+        </li>
+        <li><strong>Pasang token ke <code>gh</code></strong>, di terminal biasa, <strong>bukan di chat llmy</strong>: apa pun yang diketik di chat dikirim ke model, dan untuk model cloud juga ke penyedianya.
+          <ul>
+            <li>Token classic disimpan <code>gh</code> di penyimpanan kredensial sistem. Jalankan perintah di bawah, tempel token, Enter, lalu Ctrl+D (Windows: Ctrl+Z lalu Enter).</li>
+            <li>Token fine-grained: GitHub CLI menyarankan variabel <code>GH_TOKEN</code>, bukan <code>--with-token</code>. Linux/macOS: tambahkan <code>export GH_TOKEN=github_pat_...</code> ke <code>~/.bashrc</code> atau <code>~/.zshrc</code>. Windows: <code>[Environment]::SetEnvironmentVariable('GH_TOKEN', 'github_pat_...', 'User')</code>, lalu buka terminal baru. Variabel ini terbaca oleh semua program yang Anda jalankan, termasuk perintah yang dijalankan llmy.</li>
+            <li>Lalu <code>gh auth setup-git</code>: <code>git clone</code> dan <code>git push</code> ke <code>https://github.com/...</code> memakai token yang sama. Periksa dengan <code>gh auth status</code>.</li>
+          </ul>
+          <div class="perintah"><pre><code>gh auth login --with-token
+gh auth setup-git
+gh auth status</code></pre><button type="button" class="secondary salin">Salin</button></div>
+        </li>
+        <li><strong>Pakai dari llmy</strong> dengan kalimat biasa, mis. "buat repo private <code>catatan-rapat</code> dari folder ini lalu push", "fork <code>owner/proyek</code> ke akun saya dan clone", "hapus repo <code>uji-coba</code> saya". Model memilih perintahnya; llmy menampilkan perintah itu dan menunggu persetujuan Anda.</li>
+      </ol>
+      <div class="table-wrap" role="region" aria-label="Operasi repo dan izin token" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Operasi</th><th scope="col">Perintah yang biasanya dijalankan</th><th scope="col">Fine-grained (Repository permissions)</th><th scope="col">Classic</th></tr></thead>
+          <tbody>
+            <tr><td>Membuat repo</td><td><code>gh repo create nama --private --clone</code>; dari folder yang ada: <code>gh repo create nama --private --source . --push</code></td><td>Administration: Read and write</td><td><code>repo</code></td></tr>
+            <tr><td>Mengisi (add, commit, push)</td><td><code>git add . &amp;&amp; git commit -m "..." &amp;&amp; git push</code></td><td>Contents: Read and write; file di <code>.github/workflows</code>: juga Workflows: Read and write</td><td><code>repo</code>, <code>workflow</code></td></tr>
+            <tr><td>Mengubah pengaturan, mengganti nama</td><td><code>gh repo edit owner/nama --description "..."</code>, <code>--visibility public --accept-visibility-change-consequences</code>; <code>gh repo rename nama-baru</code></td><td>Administration: Read and write</td><td><code>repo</code></td></tr>
+            <tr><td>Menyalin (fork, dari template)</td><td><code>gh repo fork owner/repo --clone</code>; <code>gh repo create baru --template owner/template --private --clone</code></td><td>Administration: Read and write + Contents: Read</td><td><code>repo</code></td></tr>
+            <tr><td>Meng-clone</td><td><code>gh repo clone owner/repo</code> atau <code>git clone https://github.com/owner/repo</code></td><td>Contents: Read (repo publik tidak butuh token)</td><td><code>repo</code></td></tr>
+            <tr><td>Menghapus repo</td><td><code>gh repo delete owner/nama --yes</code></td><td>Administration: Read and write</td><td><code>delete_repo</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">Izin di tabel dari dokumentasi REST GitHub (Desember 2026). Metadata: Read selalu ikut otomatis. Untuk membuat repo, izin "Repository creation: Read and write" juga diterima sebagai pengganti Administration. Perintah dicek terhadap <code>gh</code> 2.96; alur dengan token fine-grained sungguhan belum diuji.</p>
+      <p class="alert warning">Menghapus repo tidak bisa dibatalkan dari llmy (<code>/undo</code> hanya untuk file lokal). Baca perintah yang ditampilkan sebelum menyetujui, dan jangan pilih "selalu" untuk <code>bash</code> saat bekerja dengan repo penting. Untuk job tanpa pengguna (<code>-p</code>, <code>--auto</code>), larang dengan <code>--deny-bash "gh repo delete"</code>, atau buat token tanpa <code>delete_repo</code>/Administration. Token yang bocor dicabut di halaman token GitHub.</p>
+      <p>Token yang sama boleh juga diisi di <code>llmy setup</code> → <strong>Kunci tool internet</strong> → <strong>GitHub token</strong>: tool <code>github</code> (baca saja) lalu memakai batas permintaan akun Anda. Kunci di sana tidak diteruskan ke perintah <code>bash</code>.</p>
+
       <h3 id="telegram">Bot Telegram: laporan, izin, dan kirim file dua arah</h3>
       <p>llmy bisa memakai bot Telegram milik Anda sendiri. Selama llmy terbuka di terminal:</p>
       <ul>

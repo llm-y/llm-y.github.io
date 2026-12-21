@@ -138,6 +138,7 @@ llmy</code></pre><button type="button" class="secondary salin">Salin</button></d
             <tr><td><code>-m</code>, <code>--model &lt;nama&gt;</code></td><td>Model, bawaan <code>qwen3.5:9b</code> atau profil bawaan (variabel <code>LLMY_MODEL</code>); lihat <a href="#model">Model</a></td></tr>
             <tr><td><code>--url &lt;url&gt;</code></td><td>Alamat untuk model yang dipilih</td></tr>
             <tr><td><code>--api-key &lt;kunci&gt;</code></td><td>Kunci API hanya untuk sesi ini (tidak disimpan ke disk)</td></tr>
+            <tr><td><code>--proxy &lt;url&gt;</code></td><td>Proxy untuk semua koneksi llmy dan perintah yang dijalankannya: <code>http://</code>, <code>https://</code>, <code>socks5://</code>, <code>socks5h://</code>, boleh dengan <code>user:password@</code>; <code>off</code> = tanpa proxy (<code>LLMY_PROXY</code>). Lihat <a href="#proxy">Proxy</a></td></tr>
             <tr><td><code>--ctx &lt;n&gt;</code></td><td>Ukuran context, minimal 4096 (<code>LLMY_CTX</code>). Bawaan 32768; OpenAI 128000, Claude dan Gemini paling banyak 200000</td></tr>
             <tr><td><code>--think</code></td><td>Aktifkan thinking bila model mendukung</td></tr>
             <tr><td><code>--effort &lt;e&gt;</code></td><td>Usaha model: <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>. Claude menerima semuanya; OpenAI sampai <code>xhigh</code>; Gemini, API kompatibel OpenAI lain, dan gpt-oss di Ollama sampai <code>high</code> (yang lebih tinggi dikirim sebagai tingkat tertinggi yang diterima). Diukur di 145 model gratis: yang benar-benar berubah hanya gpt-oss (Groq, Cerebras, Cloudflare) dan Gemini Flash; model lain mengabaikannya, dan server yang menolaknya (misalnya Cohere) diulang tanpa effort. NVIDIA hanya punya thinking nyala/mati: <code>--think</code> menyalakannya, dan thinking bawaan servernya tidak pernah dimatikan. <code>auto</code>: tiap pesan mulai dari <code>low</code>, naik ke <code>medium</code> lalu <code>high</code> saat uji proyek gagal, tool gagal 3 kali berturut-turut, atau model berputar; di Ollama selain gpt-oss, thinking dinyalakan. Belum terbukti lebih baik, jadi bukan bawaan. Juga <code>LLMY_EFFORT</code></td></tr>
@@ -209,7 +210,7 @@ llmy --url https://ollama.domainanda.com -m qwen3.5:9b</code></pre><button type=
               <thead><tr><th scope="col">Pilihan</th><th scope="col">Berkas</th><th scope="col">Ukuran</th><th scope="col">Context</th><th scope="col">Catatan</th></tr></thead>
               <tbody>
                 <tr><td>1 (bawaan)</td><td><a href="https://huggingface.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF">Huihui Qwen3.5 9B abliterated</a> Q6_K</td><td>7,4 GB</td><td>64K</td><td>Cepat, seluruh model di VRAM</td></tr>
-                <tr><td>2</td><td><a href="https://huggingface.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF">Huihui Qwen3.8 27B abliterated</a> UD-Q3_K_XL</td><td>13,3 GB</td><td>32K (KV cache q8_0)</td><td>Lebih pintar, lebih lambat, butuh VRAM 16 GB</td></tr>
+                <tr><td>2</td><td><a href="https://huggingface.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF">Huihui Qwen3.8 27B abliterated</a> UD-Q3_K_XL</td><td>13,3 GB</td><td>32K (KV cache q8_0)</td><td>Lebih pintar, lebih lambat, butuh VRAM 16 GB yang kosong; bila GPU juga dipakai program lain, sebagian model pindah ke RAM (±7 token/dtk)</td></tr>
               </tbody>
             </table>
           </div>
@@ -233,7 +234,7 @@ llmy</code></pre><button type="button" class="secondary salin">Salin</button></d
       <p><strong>Yang masih keluar komputer:</strong> unduhan llama.cpp dan model saat pemasangan; pengecekan versi llmy sekali sehari (matikan dengan <code>LLMY_UPDATE=off</code>); dan tool internet, yang selalu ditanya dulu. Isi percakapan dan file tidak dikirim ke mana pun selain server di komputer itu.</p>
       <p>Pengaturan lewat variabel lingkungan sebelum skrip dijalankan: <code>LLMY_LOKAL_MODEL=9b|27b</code>, <code>LLMY_LOKAL_BUILD=cuda|vulkan|cpu</code>, <code>LLMY_LOKAL_PORT</code>, <code>LLMY_LOKAL_DIR</code>, <code>LLMY_LOKAL_DEFAULT=no</code> (profil <code>lokal</code> tidak jadi bawaan), dan model GGUF lain dengan <code>LLMY_LOKAL_GGUF=&lt;url&gt;</code> + <code>LLMY_LOKAL_SHA256=&lt;sha256&gt;</code> (+ <code>LLMY_LOKAL_CTX</code>). Ukuran context dan port juga bisa diubah langsung di berkas <code>qwen-lokal</code>. Memperbarui llama.cpp: jalankan skripnya lagi.</p>
       <p>Masalah umum: <code>qwen-lokal log</code> menyebut kehabisan memori → kecilkan <code>CTX</code> di berkas <code>qwen-lokal</code>. Di Windows, "llama-server tidak bisa dijalankan" biasanya berarti Visual C++ Redistributable 2015–2022 x64 belum terpasang. "checksum ... tidak terbaca" → halaman rilis GitHub tidak terbuka dan API GitHub sedang membatasi alamat IP Anda (60 permintaan per jam, sering habis di jaringan kampus atau kantor); coba lagi nanti atau dari jaringan lain.</p>
-      <p class="muted">Diuji Desember 2026: alur lengkap (pasang, profil llmy, <code>qwen-lokal start/status/stop</code>, llmy memanggil tool lewat model lokal) di Linux dan Windows (PowerShell 5.1, folder berspasi) dengan build CPU dan model kecil Qwen3 0.6B; build CUDA Linux terpasang dan pustakanya lengkap. Model 9B/27B pada RTX 5060 Ti belum diukur kecepatannya.</p>
+      <p class="muted">Diuji Desember 2026: alur lengkap (pasang, profil llmy, <code>qwen-lokal start/status/stop</code>, llmy memanggil tool lewat model lokal) di Linux dan Windows (PowerShell 5.1, folder berspasi) dengan build CPU dan model kecil. Di RTX 5060 Ti 16 GB (Linux, build CUDA 12.8, GPU sedang dipakai program lain dengan beban 100% dan 1,6 GB VRAM, jadi angka ini batas bawah): 9B dimuat 11 dtk, 8,8 GB VRAM, prefill ±550 token/dtk, generasi ±23 token/dtk, memperbaiki bug sampai uji lulus 3/3 (72–246 dtk); 27B dimuat 18 dtk, 13 GB VRAM dan sebagian lapisan pindah ke CPU karena VRAM tidak cukup, generasi ±7 token/dtk, perbaikan bug 3/3 (92–119 dtk). Sekali 9B mengakhiri jawaban hanya dengan reasoning (jawaban kosong); llmy v0.65.0 ke atas memintanya menulis jawaban.</p>
 
       <h3 id="gratis">Provider gratis</h3>
       <p><code>llmy setup</code> membuka menu di terminal: pilih provider, tempel kunci (tidak tampil di layar), lalu pilih model. Kunci juga bisa dibaca dari variabel lingkungan provider itu sendiri (kolom terakhir), misalnya dari file <code>.env</code> yang Anda muat; kunci dari env tidak disalin ke <code>api.json</code>. <code>OPENAI_API_KEY</code> tidak pernah dikirim ke provider ini. Kunci diperiksa dengan mengambil daftar model; model yang tidak mendukung tool disaring bila server memberi tahu, dan model yang disarankan ada di atas. Hasilnya disimpan seperti <code>llmy api set</code>.</p>
@@ -460,6 +461,47 @@ llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.5-flash</code></pre><button
       <div class="perintah"><pre><code>export TAVILY_API_KEY=kunci-anda
 llmy --allow web -p "cari berita terbaru tentang Rust 2026"</code></pre><button type="button" class="secondary salin">Salin</button></div>
       <p class="alert warning">tavily, exa, linkup, firecrawl, scopus, dan brightdata ditulis menurut dokumentasi masing-masing layanan, tetapi belum diuji dengan kunci asli.</p>
+      <h3 id="proxy">Proxy: HTTP, HTTPS, SOCKS5</h3>
+      <p>Untuk jaringan kantor/kampus yang mewajibkan proxy, atau untuk keamanan dan anonimitas (mis. lewat Tor), semua koneksi llmy bisa dilewatkan proxy: permintaan ke model API, tool internet (pencarian, <code>curl</code> bawaan, <code>spider</code>, GitHub, OpenAlex, Scopus, dan lainnya), pembaruan, dan bot Telegram. Perintah yang dijalankan model lewat <code>bash</code> dan <code>script</code> ikut memakai proxy yang sama lewat variabel lingkungan standar.</p>
+      <div class="perintah"><pre><code>llmy --proxy http://proxy.kantor:3128
+llmy --proxy http://user:password@proxy.kantor:3128
+llmy --proxy socks5h://127.0.0.1:9050          # Tor
+export LLMY_PROXY=socks5h://127.0.0.1:1080     # tiap kali llmy dijalankan</code></pre><button type="button" class="secondary salin">Salin</button></div>
+      <div class="table-wrap" role="region" aria-label="Jenis proxy" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Alamat</th><th scope="col">Cara kerja</th></tr></thead>
+          <tbody>
+            <tr><td><code>http://host:port</code></td><td>Proxy HTTP. Tujuan https lewat terowongan <code>CONNECT</code>: proxy hanya melihat nama tujuan, isi dan kunci API tetap terenkripsi sampai server tujuan. Tanpa port: 1080, seperti curl</td></tr>
+            <tr><td><code>https://host:port</code></td><td>Seperti di atas, tetapi koneksi ke proxy juga terenkripsi (TLS di dalam TLS)</td></tr>
+            <tr><td><code>socks5h://host:port</code></td><td>SOCKS5; nama tujuan dicari (DNS) oleh proxy. Pilih ini untuk anonimitas</td></tr>
+            <tr><td><code>socks5://host:port</code></td><td>SOCKS5; nama tujuan dicari oleh komputer ini, jadi permintaan DNS tidak lewat proxy</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Urutan setelan: <code>--proxy</code>, lalu <code>LLMY_PROXY</code>, lalu variabel standar <code>HTTPS_PROXY</code> (tujuan https), <code>HTTP_PROXY</code> (tujuan http), <code>ALL_PROXY</code> (keduanya), huruf besar atau kecil, dengan pengecualian <code>NO_PROXY</code> (mis. <code>NO_PROXY=.kantor.local,10.0.0.0/8</code>). Di Windows, bila tidak ada variabel itu, llmy memakai proxy sistem (Pengaturan → Jaringan → Proxy → server proxy manual; skrip PAC tidak dibaca). <code>--proxy</code> dan <code>LLMY_PROXY</code> ditulis llmy ke variabel standar untuk perintah yang dijalankannya; <code>--proxy off</code> atau <code>LLMY_PROXY=off</code> mematikan semua proxy, juga untuk perintah itu. Alamat komputer ini (<code>localhost</code>, <code>127.0.0.1</code>: Ollama, <a href="#lokal">llama.cpp lokal</a>) selalu langsung. Saat mode interaktif dibuka, llmy menampilkan proxy yang dipakai.</p>
+      <p>Bila proxy diatur tetapi tidak bisa dihubungi atau menolak, permintaan gagal dengan pesan yang menyebut proxy dan asal setelannya; llmy tidak pernah diam-diam tersambung langsung. Login yang ditolak (407) tidak diulang. Password proxy tidak ditampilkan di pesan galat. Proxy kantor yang membuka TLS memakai sertifikat CA sendiri: berikan berkas PEM-nya lewat <code>LLMY_CA_CERT</code> (atau <code>SSL_CERT_FILE</code>); sertifikat itu ditambahkan ke daftar CA bawaan llmy, tidak menggantikannya.</p>
+      <p><strong>Menyimpan setelan</strong> agar berlaku tiap kali llmy dijalankan:</p>
+      <div class="table-wrap" role="region" aria-label="Menyimpan setelan proxy" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Sistem</th><th scope="col">Perintah</th></tr></thead>
+          <tbody>
+            <tr><td>Linux (bash)</td><td><code>echo 'export LLMY_PROXY=http://proxy.kantor:3128' &gt;&gt; ~/.bashrc</code>, lalu buka terminal baru</td></tr>
+            <tr><td>macOS (zsh)</td><td><code>echo 'export LLMY_PROXY=http://proxy.kantor:3128' &gt;&gt; ~/.zshrc</code>, lalu buka terminal baru</td></tr>
+            <tr><td>Windows (PowerShell)</td><td><code>[Environment]::SetEnvironmentVariable('LLMY_PROXY', 'http://proxy.kantor:3128', 'User')</code>, lalu buka terminal baru. Bila proxy sudah diatur di Pengaturan Windows, tidak perlu apa-apa</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Password di alamat proxy yang memuat <code>@</code>, <code>:</code>, atau spasi ditulis dalam bentuk persen: <code>@</code> → <code>%40</code>, <code>:</code> → <code>%3A</code>, spasi → <code>%20</code>. Untuk proxy yang dipakai juga oleh program lain (pip, npm, git), lebih praktis mengisi <code>HTTPS_PROXY</code> dan <code>HTTP_PROXY</code> dengan cara yang sama; llmy membacanya.</p>
+      <p><strong>Memasang dari balik proxy.</strong> Linux/macOS: <code>install.sh</code> dan <code>lokal.sh</code> memakai curl, jadi isi <code>HTTPS_PROXY</code> dulu: <code>export HTTPS_PROXY=http://proxy.kantor:3128</code>, lalu jalankan perintah pemasangan. Windows: <code>irm</code> memakai proxy sistem Windows; unduhan besar di <code>lokal.ps1</code> memakai <code>curl.exe</code>, yang hanya membaca variabel: jalankan <code>$env:HTTPS_PROXY = 'http://proxy.kantor:3128'</code> di jendela yang sama sebelum <code>irm https://ll.my.id/lokal.ps1 | iex</code>.</p>
+      <p><strong>Lewat Tor.</strong> Pasang Tor (Linux: <code>sudo apt install tor</code>, layanan mendengar di <code>127.0.0.1:9050</code>; Windows/macOS: Tor Browser yang sedang terbuka mendengar di <code>127.0.0.1:9150</code>), lalu <code>llmy --proxy socks5h://127.0.0.1:9050</code> (atau port 9150). Periksa alamat IP yang terlihat dari luar dengan meminta llmy: "pakai tool curl, buka https://check.torproject.org/api/ip dan sebutkan hasilnya".</p>
+      <p><strong>Batas anonimitas.</strong> Proxy menyembunyikan alamat IP Anda dari situs yang dikunjungi dan dari penyedia model, tetapi:</p>
+      <ul>
+        <li>Penyedia model cloud tetap menerima isi permintaan Anda. Supaya isi tidak keluar komputer sama sekali, pakai <a href="#lokal">model lokal</a>.</li>
+        <li>Program yang dijalankan model hanya lewat proxy bila program itu membaca variabel proxy: curl, git, uv/pip, Python <code>requests</code>/<code>httpx</code> membacanya (untuk SOCKS, Python butuh paket PySocks atau socksio); <code>wget</code> hanya untuk proxy HTTP; <code>fetch</code> bawaan Node.js, <code>ssh</code>, <code>ping</code>, dan program dengan setelan jaringan sendiri tersambung langsung. SearXNG yang dipasang llmy belum diperiksa. Untuk jaminan seluruh komputer, pakai proxy di tingkat sistem atau VPN, atau blokir koneksi langsung dengan firewall.</li>
+        <li>Situs tujuan melihat <code>User-Agent: llmy</code>. Banyak layanan memblokir alamat keluar Tor.</li>
+      </ul>
+      <p class="muted">Diuji dengan proxy HTTP, HTTPS, dan SOCKS5 tiruan (login, 407, <code>NO_PROXY</code>, DNS lewat proxy, kunci API tidak terlihat proxy, variabel di <code>bash</code>, <code>off</code>); belum dengan proxy kantor dan Tor sungguhan.</p>
+
       <h3 id="sumber">Gerbang sumber: DOI dan klaim terindeks</h3>
       <p>Saat model selesai menjawab, llmy memeriksa setiap DOI di jawabannya, juga DOI baru di file yang ditulis giliran itu (naskah <code>.md</code>, <code>.tex</code>, entri <code>.bib</code>), tanpa memanggil model. DOI yang muncul di hasil tool giliran itu (pencarian, file yang dibaca) dianggap bersumber, tetapi bila rujukannya ditulis lengkap, judulnya tetap dicocokkan dengan registry: model kecil kadang membaca DOI yang benar lalu menempelkannya ke judul lain. Yang lain dicari di Crossref lalu DataCite, lalu agensi lain lewat doi.org (mEDRA, JaLC, Airiti, dan lainnya; judulnya tetap dicocokkan): tidak terdaftar di mana pun berarti kemungkinan dikarang, dan terdaftar dengan judul lain berarti DOI ditempel ke rujukan yang salah. DOI yang tidak terdaftar di mana pun tetap dihitung tidak terdaftar walau muncul di hasil pencarian: rekaman OpenAlex kadang memuat DOI yang tidak pernah didaftarkan. DOI yang hanya dipakai sebagai kunci <code>\cite{...}</code> di kalimat tidak dinilai judulnya. Bila jawaban menyebut Scopus atau Web of Science, tiap DOI juga diperiksa ke indeks itu (butuh <code>SCOPUS_API_KEY</code> atau <code>WOS_API_KEY</code>; tanpa kunci ditandai belum diperiksa). Yang gagal dikembalikan ke model sekali; yang masih gagal ditandai untuk Anda di layar, juga bila giliran berhenti di tengah jalan. Tool <code>doi</code> memeriksa Crossref lalu DataCite (DOI arXiv ada di DataCite), dan DOI yang tidak terdaftar dilaporkan sebagai hasil, bukan kegagalan tool.</p>
       <p>Registry hanya dihubungi bila tool internet boleh dipakai tanpa bertanya (<code>--allow web</code> atau mode auto). <code>LLMY_SUMBER=tandai</code> hanya menandai tanpa mengembalikan ke model; <code>LLMY_SUMBER=off</code> mematikannya. Diuji dengan registry asli (Crossref, DataCite) dan tiruan; Scopus dan Web of Science belum diuji dengan kunci asli.</p>
@@ -654,8 +696,24 @@ Ingat untuk semua proyek: jawab singkat dalam bahasa Indonesia</code></pre><butt
           <p>Bisa, asalkan formatnya Ollama, OpenAI, atau Anthropic dan modelnya cukup patuh mengikuti format. Lihat <a href="#api-teks">API yang hanya bisa teks</a>. Bila muncul pesan bahwa model tidak memakai tool, coba model yang lebih kuat atau paksa dengan <code>--tools text</code>.</p>
         </details>
         <details name="tanya">
+          <summary>Data saya tidak boleh keluar komputer. Bisa?</summary>
+          <p>Bisa: jalankan model sendiri dengan llama.cpp dan Qwen (satu skrip, termasuk profil llmy); lihat <a href="#lokal">Model lokal dengan llama.cpp</a>. Isi percakapan dan file hanya ke server di komputer itu. Yang masih keluar hanya unduhan saat pemasangan, pengecekan versi llmy (<code>LLMY_UPDATE=off</code> mematikannya), dan tool internet yang Anda setujui.</p>
+        </details>
+        <details name="tanya">
+          <summary>Bagaimana memakai llmy di balik proxy kantor, atau lewat Tor?</summary>
+          <p>Jalankan <code>llmy --proxy http://proxy.kantor:3128</code> (dengan login: <code>http://user:password@proxy.kantor:3128</code>) atau <code>llmy --proxy socks5h://127.0.0.1:9050</code> untuk Tor; simpan di <code>LLMY_PROXY</code> agar berlaku seterusnya. Variabel <code>HTTPS_PROXY</code>/<code>HTTP_PROXY</code>/<code>ALL_PROXY</code> dan proxy sistem Windows juga dibaca. Perintah yang dijalankan model ikut memakai proxy itu. Lihat <a href="#proxy">Proxy</a>, termasuk batas anonimitasnya.</p>
+        </details>
+        <details name="tanya">
+          <summary>Bisakah llmy membuat, mengubah, atau menghapus repo GitHub saya?</summary>
+          <p>Bisa, lewat GitHub CLI (<code>gh</code>) yang login dengan token Anda; setiap perintah ditanya dulu. Jangan tempel token di chat. Langkah membuat token dan izin per operasi ada di <a href="#github">GitHub</a>.</p>
+        </details>
+        <details name="tanya">
+          <summary>Bisakah llmy menggerakkan mouse atau menjaga layar tetap menyala?</summary>
+          <p>Bisa, lewat <a href="#desktop">m0x</a>: pasang dengan <code>/m0x</code> atau <code>llmy m0x install</code>; llmy juga menawarkannya bila permintaan Anda menyebut mouse, layar, screensaver, atau jiggle. Setiap pemakaian ditanya, juga di mode auto.</p>
+        </details>
+        <details name="tanya">
           <summary>Muncul "tidak bisa terhubung"</summary>
-          <p>Pastikan Ollama berjalan (<code>ollama serve</code>) dan alamatnya benar. Untuk Ollama di komputer lain pakai <code>--url http://alamat:11434</code>; sambungannya tidak terenkripsi, jadi lewatkan jaringan tepercaya atau terowongan SSH.</p>
+          <p>Pastikan Ollama berjalan (<code>ollama serve</code>) dan alamatnya benar. Untuk Ollama di komputer lain pakai <code>--url http://alamat:11434</code>; sambungannya tidak terenkripsi, jadi lewatkan jaringan tepercaya atau terowongan SSH. Di jaringan kantor atau kampus yang mewajibkan proxy, atur proxy-nya: lihat <a href="#proxy">Proxy</a>. Bila proxy diatur, pesan galatnya menyebut proxy dan asal setelannya.</p>
         </details>
         <details name="tanya">
           <summary>Perintah llmy tidak ditemukan</summary>

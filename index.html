@@ -650,6 +650,14 @@ llmy skill hapus manuscript-journal</code></pre><button type="button" class="sec
         <li>Di chat: <code>/skill</code> membuka menu katalog, <code>/skill &lt;nama&gt;</code> memasang, <code>/skill hapus &lt;nama&gt;</code> menghapus. Skill langsung berlaku di pesan berikutnya.</li>
         <li>Bila permintaan Anda cocok dengan skill yang belum terpasang (nama skill disebut, atau kata kuncinya), llmy menawarkannya sekali per sesi. Yang memilih adalah kode, dari kata kunci deskripsi skill, bukan model. <code>LLMY_SKILL_OFFER=off</code> atau "Jangan tanya lagi" mematikannya.</li>
       </ul>
+      <p><strong>Skill privat.</strong> Tidak semua keahlian untuk dibagikan. Prosedur internal dan skill rahasia perusahaan cukup disimpan di <code>.agents/skills</code> di komputer sendiri, tanpa diterbitkan. Bila Anda menerimanya sebagai folder atau arsip, pasang langsung tanpa katalog:</p>
+      <div class="perintah"><pre><code>llmy skill pasang ./skill-rahasia.zip   # atau .tar.gz, atau folder
+llmy skill pasang ./folder-skill -g     # untuk semua proyek</code></pre><button type="button" class="secondary salin">Salin</button></div>
+      <ul>
+        <li>Impor murni lokal: nama folder diambil dari frontmatter <code>name</code> dan divalidasi, dan tidak ada yang diunggah. Path lokal dan nama katalog boleh dicampur dalam satu perintah.</li>
+        <li><strong>Registry privat tim:</strong> host berkas <code>skills.json</code> internal, lalu set <code>LLMY_SKILL_URL</code> ke alamat itu. <code>llmy skill pasang &lt;nama&gt;</code> memasang dari katalog internal Anda, dengan cek sha256. Tidak perlu repo khusus; skill privat cukup berupa folder.</li>
+        <li><strong>Untuk skill yang benar-benar rahasia:</strong> isi <code>SKILL.md</code> dikirim ke model yang aktif saat skill dipakai, jadi dengan model cloud isinya ikut ke penyedia. Pakai <a href="#lokal">model lokal</a> agar tidak keluar komputer, dan jangan menaruh kunci atau kata sandi di dalam <code>SKILL.md</code>.</li>
+      </ul>
 
       <h3 id="memori">Memori</h3>
       <p>Memori llmy adalah daftar fakta di bagian <code>## Memory</code> pada <code>AGENTS.md</code>. Tidak ada database, embedding, atau proses latar, dan model tidak dipanggil khusus untuk mengurusnya. Anda bisa membaca, mengedit, atau menghapusnya seperti file biasa.</p>

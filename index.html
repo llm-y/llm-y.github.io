@@ -320,6 +320,7 @@ llmy api fallback groq/openai/gpt-oss-120b,zai/glm-4.5-flash</code></pre><button
             <tr><td><code>/&lt;nama-skill&gt; [argumen]</code></td><td>Jalankan skill yang terpasang, misalnya <code>/aidlc</code>. Lihat <a href="#aidlc">AI-DLC dan hook proyek</a></td></tr>
             <tr><td><code>/chrome</code></td><td>Pasang atau sambungkan ekstensi Chrome llmy. Lihat <a href="#chrome">Ekstensi Chrome</a>.</td></tr>
             <tr><td><code>/skill [nama|hapus nama]</code></td><td>Menu katalog <a href="https://ll.my.id/skill/">ll.my.id/skill</a>, atau langsung pasang/hapus skill di proyek ini; berlaku di pesan berikutnya. Lihat <a href="#skill">Skill</a></td></tr>
+            <tr><td><code>/skill belajar [petunjuk|on|auto|off]</code></td><td>Buat atau perbaiki skill dari pekerjaan di sesi ini; juga <code>/skill buatan</code>, <code>/skill kembalikan|kunci|buka &lt;nama&gt;</code>. Lihat <a href="#skill-belajar">Skill buatan llmy</a></td></tr>
             <tr><td><code>/update</code></td><td>Periksa dan pasang versi terbaru llmy; berlaku saat llmy dibuka lagi (<code>llmy -c</code> melanjutkan percakapan)</td></tr>
             <tr><td><code>/lapor [catatan]</code></td><td>Laporan bug giliran terakhir, siap kirim ke <a href="https://t.me/buglaporbot">@buglaporbot</a>: klik tautannya, Telegram terbuka dengan isi laporan, Anda yang menekan kirim. Lihat <a href="#lapor">Melaporkan masalah</a></td></tr>
             <tr><td><code>/exit</code></td><td>Keluar</td></tr>
@@ -672,6 +673,23 @@ llmy skill hapus manuscript-journal</code></pre><button type="button" class="sec
         <li>Skill dari <a href="https://ll.my.id/instruction/">instruction</a> (<code>manuscript-*</code>, <code>book-*</code>, <code>agentic-*</code>) ikut memasang instruksi intinya: ke <code>AGENTS.md</code> bila proyek belum punya <code>AGENTS.md</code>/<code>CLAUDE.md</code> dan isinya muat di 8.000 byte (jatah terkecil, terbaca utuh di model mana pun), selain itu sebagai skill. <code>AGENTS.md</code> yang sudah ada tidak diubah; <code>--tanpa-agents</code> melewatinya.</li>
         <li>Di chat: <code>/skill</code> membuka menu katalog, <code>/skill &lt;nama&gt;</code> memasang dari katalog, <code>/skill &lt;folder&gt;</code> atau <code>/skill &lt;arsip.zip&gt;</code> mengimpor skill privat lokal, <code>-g</code> memasang untuk semua proyek, dan <code>/skill hapus &lt;nama&gt;</code> menghapus. Skill langsung berlaku di pesan berikutnya.</li>
         <li>Bila permintaan Anda cocok dengan skill yang belum terpasang (nama skill disebut, atau kata kuncinya), llmy menawarkannya sekali per sesi. Yang memilih adalah kode, dari kata kunci deskripsi skill, bukan model. <code>LLMY_SKILL_OFFER=off</code> atau "Jangan tanya lagi" mematikannya.</li>
+      </ul>
+      <h4 id="skill-belajar">Skill yang dibuat dan diperbaiki llmy sendiri</h4>
+      <p>Sesudah giliran yang ada pelajarannya, llmy meninjau catatan sesi di latar dan bisa mengusulkan satu perubahan: skill baru, atau perbaikan skill yang dipakai di sesi itu, termasuk skill yang Anda pasang dari katalog, folder, atau zip. Usulannya ditampilkan lengkap, lalu Anda yang memutuskan.</p>
+      <div class="perintah"><pre><code>/skill belajar                      # tinjau sesi ini sekarang, atau tampilkan usulan yang ditunda
+/skill belajar sesuaikan format-laporan dengan proyek ini
+/skill buatan                       # skill buatan llmy dan yang disesuaikan, berapa kali dipakai
+/skill kembalikan format-laporan    # versi sebelum perbaikan terakhir
+/skill kunci format-laporan         # llmy tidak boleh mengubahnya (buka: /skill buka)
+/skill belajar auto                 # simpan tanpa bertanya; on = tanya (bawaan), off = mati</code></pre><button type="button" class="secondary salin">Salin</button></div>
+      <ul>
+        <li><strong>Kapan ditinjau:</strong> Anda mengoreksi cara kerjanya ("jangan pakai unittest, selalu pytest"), skill yang dipakai diikuti langkah yang gagal, atau pekerjaan panjang yang sempat gagal lalu berhasil. Percakapan biasa tidak ditinjau. "Jadikan langkah tadi skill" juga memicunya.</li>
+        <li><strong>Percakapan tidak menunggu.</strong> Tinjauan satu sampai dua panggilan ke model yang sama (atau model <code>--sub</code>), dan dibatalkan bila Anda mengirim pesan baru. Tokennya tercatat terpisah di <code>llmy stats</code>.</li>
+        <li><strong>Model mengusulkan, kode yang memeriksa dan menulis.</strong> Perintah di blok kode dan URL harus pernah muncul di sesi itu. Kunci, kata sandi, dan path khusus komputer Anda ditolak. Isi halaman web tidak ikut ditinjau, supaya teks dari internet tidak menjadi instruksi tetap.</li>
+        <li><strong>Selalu bisa dibatalkan.</strong> 10 versi lama tiap skill disimpan. Bila skill yang sudah disesuaikan dipasang ulang dari katalog, versi penyesuaiannya disimpan dulu.</li>
+        <li>Skill baru disimpan di <code>.agents/skills</code> proyek atau <code>~/.agents/skills</code>. Mode auto (Shift+Tab) tidak meloloskan usulan skill; yang meloloskan hanya <code>/skill belajar auto</code>. Skill yang hanya bisa diketik pengguna (seperti paket AI-DLC) tidak diusik.</li>
+        <li>Dengan <code>-p</code> fitur ini mati, kecuali <code>LLMY_SKILL_BELAJAR=auto</code>. Nilai <code>on</code>, <code>auto</code>, dan <code>off</code> juga berlaku di sesi interaktif.</li>
+        <li>Model kecil bisa mengusulkan skill yang tidak berguna. Baca usulannya sebelum menyimpan.</li>
       </ul>
       <p><strong>Skill privat.</strong> Tidak semua keahlian untuk dibagikan. Prosedur internal dan skill rahasia perusahaan cukup disimpan di <code>.agents/skills</code> di komputer sendiri, tanpa diterbitkan. Bila Anda menerimanya sebagai folder atau arsip, pasang langsung tanpa katalog:</p>
       <div class="perintah"><pre><code>llmy skill pasang ./skill-rahasia.zip   # atau .tar.gz, atau folder

@@ -64,7 +64,15 @@
         if ($got -ne $want) { throw 'checksum tidak cocok; instalasi dibatalkan' }
         Expand-Archive "$tmp\$file" "$tmp\isi"
         New-Item -ItemType Directory -Force $dir | Out-Null
-        Copy-Item -Force "$tmp\isi\llmy.exe" "$dir\llmy.exe"
+        # llmy.exe yang sedang dipakai (sesi llmy, atau Chrome lewat ekstensi) terkunci: tidak bisa ditimpa, tetapi bisa diganti nama.
+        Get-ChildItem -Force "$dir\.llmy.lama-*.exe" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+        try { Copy-Item -Force "$tmp\isi\llmy.exe" "$dir\llmy.exe" }
+        catch [IO.IOException] {
+            $sisa = "$dir\.llmy.lama-$PID.exe"
+            Move-Item -Force "$dir\llmy.exe" $sisa
+            try { Copy-Item -Force "$tmp\isi\llmy.exe" "$dir\llmy.exe" }
+            catch { Move-Item -Force $sisa "$dir\llmy.exe"; throw }
+        }
     } finally {
         Remove-Item -Recurse -Force $tmp
     }
